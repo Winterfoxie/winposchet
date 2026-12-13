@@ -1,0 +1,13 @@
+# Manutencao completa: programas, limpeza, Defender, SSD e saude do Windows
+winget upgrade --all --accept-source-agreements --accept-package-agreements
+Remove-Item "$env:TEMP\*" -Recurse -Force -EA SilentlyContinue
+Remove-Item "C:\Windows\Temp\*" -Recurse -Force -EA SilentlyContinue
+Stop-Service wuauserv -Force -EA SilentlyContinue
+Remove-Item "C:\Windows\SoftwareDistribution\Download\*" -Recurse -Force -EA SilentlyContinue
+Start-Service wuauserv -EA SilentlyContinue
+Update-MpSignature
+Start-MpScan -ScanType QuickScan
+Optimize-Volume -DriveLetter C -ReTrim -Verbose
+DISM /Online /Cleanup-Image /RestoreHealth
+sfc /scannow
+Write-Host 'Manutencao completa pronta.' -ForegroundColor Green

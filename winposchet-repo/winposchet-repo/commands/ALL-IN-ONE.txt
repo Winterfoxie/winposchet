@@ -1,0 +1,231 @@
+# TUDO EM UM - gpedit + pacotes 2,3,4,6 + Wi-Fi + mouse/teclado + remover Dell
+# Cole no PowerShell como Administrador. Sem mexer nos atalhos de acessibilidade nem nas animacoes.
+# https://steamcommunity.com/id/esp33y/ deu beijinho na sua bundinha apertadinha
+
+# ===== COLAR-NO-POWERSHELL.txt =====
+$p=@(
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection','AllowTelemetry',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat','AITEnable',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat','DisableEngine',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat','DisablePCA',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat','DisableInventory',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat','DisableSwitchBack',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat','DisableStepsRecorder',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent','DisableCloudOptimizedContent',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent','DisableConsumerAccountStateContent',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent','DisableSoftLanding',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent','DisableWindowsConsumerFeatures',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Speech','AllowSpeechModelUpdate',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer','DisableGraphRecentItems',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI','DisableClickToDo',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI','DisableSettingsAgent',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\PushToInstall','DisablePushToInstall',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors','DisableWindowsLocationProvider',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\FindMyDevice','AllowFindMyDevice',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\WindowsStore','AutoDownload',2),
+@('HKLM:\SOFTWARE\Policies\Microsoft\MicrosoftEdge\TabPreloader','PreventTabPreloading',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\MicrosoftEdge\Main','AllowPrelaunch',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Edge','StartupBoostEnabled',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Edge','BackgroundModeEnabled',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search','AlwaysUseAutoLangDetection',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search','AllowSearchToUseLocation',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search','AllowCloudSearch',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search','EnableDynamicContentInWSB',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search','AllowCortana',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search','ConnectedSearchPrivacy',3),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy','LetAppsAccessUserMovementInBackground',2),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy','LetAppsRunInBackground',2),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting','Disabled',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting','LoggingDisabled',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\SettingSync','DisableSettingSync',2),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\SettingSync','DisableSettingSyncUserOverride',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Dsh','AllowNewsAndInterests',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Dsh','DisableWidgetsOnLockScreen',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Dsh','DisableWidgetsBoard',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU','NoAutoUpdate',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU','AUOptions',2),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU','ScheduledInstallDay',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU','ScheduledInstallTime',3),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU','ScheduledInstallEveryWeek',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate','UpdateNotificationLevel',1),
+@('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer','NoRecentDocsHistory',1),
+@('HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer','NoRecentDocsHistory',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo','DisabledByGroupPolicy',1),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\System','UploadUserActivities',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\System','AllowCrossDeviceClipboard',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\System','PublishUserActivities',0),
+@('HKLM:\SOFTWARE\Policies\Microsoft\Windows\System','EnableActivityFeed',0)
+)
+$bk=@(); foreach($i in $p){$e=$false;$v=$null; if(Test-Path $i[0]){$pr=Get-ItemProperty $i[0] -EA SilentlyContinue; if($pr.PSObject.Properties.Name -contains $i[1]){$e=$true;$v=$pr.($i[1])}}; $bk+=[pscustomobject]@{Caminho=$i[0];Nome=$i[1];Existia=$e;ValorAnterior=$v;ValorNovo=$i[2]}}
+$bk|ConvertTo-Json -Depth 4|Set-Content "$env:USERPROFILE\Downloads\backup-gpedit.json" -Encoding UTF8
+$ok=0; foreach($i in $p){ if(-not(Test-Path $i[0])){New-Item $i[0] -Force|Out-Null}; New-ItemProperty $i[0] -Name $i[1] -Value $i[2] -PropertyType DWord -Force|Out-Null; if((Get-ItemProperty $i[0]).($i[1]) -eq $i[2]){$ok++} else {Write-Host "FALHA $($i[0])\$($i[1])" -ForegroundColor Red} }
+gpupdate /force; Write-Host "OK: $ok de $($p.Count). Backup em Downloads\backup-gpedit.json" -ForegroundColor Green
+
+# ===== COLAR-PACOTE-2.txt =====
+function Reg($p,$n,$v){ if(-not(Test-Path $p)){New-Item $p -Force|Out-Null}; New-ItemProperty $p -Name $n -Value $v -PropertyType DWord -Force|Out-Null }
+# Jogos: Modo de Jogo ligado, gravacao em segundo plano desligada, GPU scheduling
+Reg 'HKCU:\Software\Microsoft\GameBar' 'AutoGameModeEnabled' 1
+Reg 'HKCU:\Software\Microsoft\GameBar' 'AllowAutoGameMode' 1
+Reg 'HKCU:\System\GameConfigStore' 'GameDVR_Enabled' 0
+Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\GameDVR' 'AllowGameDVR' 0
+Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' 'HwSchMode' 2
+# Mouse sem aceleracao (mira consistente)
+Set-ItemProperty 'HKCU:\Control Panel\Mouse' -Name MouseSpeed -Value '0'
+Set-ItemProperty 'HKCU:\Control Panel\Mouse' -Name MouseThreshold1 -Value '0'
+Set-ItemProperty 'HKCU:\Control Panel\Mouse' -Name MouseThreshold2 -Value '0'
+# Explorer: mostrar extensoes, sem atraso dos apps de inicializacao, menu classico
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'HideFileExt' 0
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'TaskbarEndTask' 1
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize' 'StartupDelayInMSec' 0
+New-Item 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32' -Force|Out-Null
+Set-ItemProperty 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32' -Name '(Default)' -Value ''
+# Busca sem Bing, NumLock ligado ao iniciar
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'BingSearchEnabled' 0
+Set-ItemProperty 'HKCU:\Control Panel\Keyboard' -Name InitialKeyboardIndicators -Value '2'
+# Delivery Optimization sem P2P, caminhos longos liberados
+Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' 'DODownloadMode' 0
+Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' 'LongPathsEnabled' 1
+# Telemetria: servicos desligados; SysMain so se tiver SSD
+foreach($s in 'DiagTrack','dmwappushservice'){ Stop-Service $s -Force -EA SilentlyContinue; Set-Service $s -StartupType Disabled -EA SilentlyContinue }
+if(Get-PhysicalDisk|Where-Object MediaType -eq 'SSD'){ Stop-Service SysMain -Force -EA SilentlyContinue; Set-Service SysMain -StartupType Disabled -EA SilentlyContinue; Write-Host 'SSD detectado: SysMain desligado.' }
+# Plano de energia de alto desempenho
+powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c
+Write-Host 'Pacote 2 aplicado. Reinicie o PC para valer tudo (GPU, menu, mouse).' -ForegroundColor Green
+
+# ===== COLAR-PACOTE-3.txt =====
+function Reg($p,$n,$v){ if(-not(Test-Path $p)){New-Item $p -Force|Out-Null}; New-ItemProperty $p -Name $n -Value $v -PropertyType DWord -Force|Out-Null }
+# Privacidade e sugestoes desligadas
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' 'Enabled' 0
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy' 'TailoredExperiencesWithDiagnosticsDataEnabled' 0
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Start_TrackProgs' 0
+Reg 'HKCU:\Software\Microsoft\InputPersonalization' 'RestrictImplicitTextCollection' 1
+Reg 'HKCU:\Software\Microsoft\InputPersonalization' 'RestrictImplicitInkCollection' 1
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'SubscribedContent-338387Enabled' 0
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'SubscribedContent-338388Enabled' 0
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'SubscribedContent-338389Enabled' 0
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'SubscribedContent-353694Enabled' 0
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'SubscribedContent-353696Enabled' 0
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'SystemPaneSuggestionsEnabled' 0
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'SoftLandingEnabled' 0
+# Barra de tarefas limpa: sem Copilot, sem Visao de Tarefas, busca so icone
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowCopilotButton' 0
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowTaskViewButton' 0
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbarMode' 1
+# Resposta mais rapida: menus sem atraso, teclado repetindo rapido, sem transparencia
+Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name MenuShowDelay -Value '0'
+Set-ItemProperty 'HKCU:\Control Panel\Keyboard' -Name KeyboardDelay -Value '0'
+Set-ItemProperty 'HKCU:\Control Panel\Keyboard' -Name KeyboardSpeed -Value '31'
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'EnableTransparency' 0
+# Tarefas agendadas de telemetria desligadas
+foreach($t in '\Microsoft\Windows\Customer Experience Improvement Program\Consolidator','\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip','\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser','\Microsoft\Windows\Application Experience\ProgramDataUpdater','\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticDataCollector'){ Disable-ScheduledTask -TaskName $t -EA SilentlyContinue|Out-Null }
+# Servicos que quase ninguem usa
+foreach($s in 'MapsBroker','Fax','RemoteRegistry','RetailDemo'){ Stop-Service $s -Force -EA SilentlyContinue; Set-Service $s -StartupType Disabled -EA SilentlyContinue }
+# Energia: USB e PCI Express sem economia (evita microtravadas)
+powercfg /setacvalueindex scheme_current 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0
+powercfg /setacvalueindex scheme_current ee12f906-d277-404b-b6da-e5fa1a576df5 ee446679-9670-4f37-a904-25a47f60e96f 0
+powercfg /setactive scheme_current
+Write-Host 'Pacote 3 aplicado. Reinicie o PC para valer tudo.' -ForegroundColor Green
+
+# ===== COLAR-PACOTE-4.txt =====
+function Reg($p,$n,$v){ if(-not(Test-Path $p)){New-Item $p -Force|Out-Null}; New-ItemProperty $p -Name $n -Value $v -PropertyType DWord -Force|Out-Null }
+# Edge sem firula: sem shopping, sem recomendacoes, sem barra lateral, abas dormindo
+Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'EdgeShoppingAssistantEnabled' 0
+Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'ShowRecommendationsEnabled' 0
+Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'HubsSidebarEnabled' 0
+Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'PersonalizationReportingEnabled' 0
+Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'HideFirstRunExperience' 1
+Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SleepingTabsEnabled' 1
+Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SleepingTabsTimeout' 300
+# Explorer abrindo em Este Computador, sem recentes/frequentes
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'LaunchTo' 1
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer' 'ShowRecent' 0
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer' 'ShowFrequent' 0
+# Rede e jogos: sem limitador de rede em segundo plano
+reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile" /v NetworkThrottlingIndex /t REG_DWORD /d 4294967295 /f
+Reg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile' 'SystemResponsiveness' 0
+# Notificacoes fora da tela de bloqueio
+Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings' 'NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK' 0
+Write-Host 'Pacote 4 aplicado. Reinicie o PC para valer tudo.' -ForegroundColor Green
+
+# ===== COLAR-WIFI.txt =====
+# Wi-Fi sem delay: energia maxima, sem economia, DNS rapido, Nagle desligado
+$a = Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' -and $_.InterfaceDescription -match 'Wireless|Wi-Fi|802.11' } | Select-Object -First 1
+if ($a) {
+  Write-Host "Adaptador: $($a.Name) - $($a.InterfaceDescription)"
+  Disable-NetAdapterPowerManagement -Name $a.Name -EA SilentlyContinue
+  Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword '*PacketCoalescing' -RegistryValue 0 -EA SilentlyContinue
+  Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword 'RoamAggressiveness' -RegistryValue 1 -EA SilentlyContinue
+  Set-DnsClientServerAddress -InterfaceAlias $a.Name -ServerAddresses '1.1.1.1','1.0.0.1'
+} else { Write-Host 'Nenhum Wi-Fi ativo encontrado (esta no cabo?).' -ForegroundColor Yellow }
+powercfg /setacvalueindex scheme_current 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1 12bbebe6-58d6-4636-9177-51f6469d0960 0
+powercfg /setactive scheme_current
+netsh interface tcp set global autotuninglevel=normal rss=enabled | Out-Null
+Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces' | ForEach-Object {
+  $p = Get-ItemProperty $_.PSPath
+  if ($p.DhcpIPAddress -or ($p.IPAddress -and $p.IPAddress[0] -ne '0.0.0.0')) {
+    New-ItemProperty $_.PSPath -Name TcpAckFrequency -Value 1 -PropertyType DWord -Force | Out-Null
+    New-ItemProperty $_.PSPath -Name TCPNoDelay -Value 1 -PropertyType DWord -Force | Out-Null
+  }
+}
+Clear-DnsClientCache
+Write-Host 'Wi-Fi otimizado. Reinicie o PC e teste o ping de novo.' -ForegroundColor Green
+
+# ===== COLAR-WIFI-2.txt =====
+# Wi-Fi sem delay, parte 2: propriedades avancadas da placa
+$a = Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' -and $_.InterfaceDescription -match 'Wireless|Wi-Fi|802.11' } | Select-Object -First 1
+if ($a) {
+  Write-Host "Adaptador: $($a.Name)"
+  # Preferir 5 GHz, MIMO sem economia, potencia maxima, sem moderacao de interrupcao
+  Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword 'PreferredBandType' -RegistryValue 2 -EA SilentlyContinue
+  Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword '*PreferredBand' -RegistryValue 2 -EA SilentlyContinue
+  Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword '*MIMOPowerSaveMode' -RegistryValue 3 -EA SilentlyContinue
+  Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword '*InterruptModeration' -RegistryValue 0 -EA SilentlyContinue
+  Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword '*LsoV2IPv4' -RegistryValue 0 -EA SilentlyContinue
+  Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword '*LsoV2IPv6' -RegistryValue 0 -EA SilentlyContinue
+  Write-Host 'Propriedades avancadas aplicadas (as que a sua placa aceita).'
+} else { Write-Host 'Nenhum Wi-Fi ativo encontrado.' -ForegroundColor Yellow }
+netsh interface tcp set global ecncapability=disabled timestamps=disabled | Out-Null
+Write-Host 'Pronto. Reinicie o PC para a placa pegar tudo.' -ForegroundColor Green
+
+# ===== COLAR-ENTRADA.txt =====
+# Delay de mouse/teclado: sensibilidade 6/11, USB sem economia, nucleos acordados
+Set-ItemProperty 'HKCU:\Control Panel\Mouse' -Name MouseSensitivity -Value '10'
+Set-ItemProperty 'HKCU:\Control Panel\Mouse' -Name MouseSpeed -Value '0'
+Set-ItemProperty 'HKCU:\Control Panel\Mouse' -Name MouseThreshold1 -Value '0'
+Set-ItemProperty 'HKCU:\Control Panel\Mouse' -Name MouseThreshold2 -Value '0'
+Set-ItemProperty 'HKCU:\Control Panel\Keyboard' -Name KeyboardDelay -Value '0'
+Set-ItemProperty 'HKCU:\Control Panel\Keyboard' -Name KeyboardSpeed -Value '31'
+# Hubs USB sem gerenciamento de energia (nao dormem no meio do jogo)
+Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{36fc9e60-c465-11cf-8056-444553540000}' -EA SilentlyContinue | ForEach-Object {
+  if ((Get-ItemProperty $_.PSPath -EA SilentlyContinue).DriverDesc) {
+    New-ItemProperty $_.PSPath -Name PnPCapabilities -Value 24 -PropertyType DWord -Force | Out-Null
+  }
+}
+# Nucleos da CPU sem estacionar (core parking desligado no plano atual)
+powercfg /setacvalueindex scheme_current 54533251-82be-4824-96c1-47b60b740e00 ea062031-0e34-4ff1-9b6d-eb1059334028 100
+powercfg /setactive scheme_current
+Write-Host 'Entrada otimizada. Reinicie o PC para valer tudo.' -ForegroundColor Green
+
+# ===== COLAR-PACOTE-6.txt =====
+function Reg($p,$n,$v){ if(-not(Test-Path $p)){New-Item $p -Force|Out-Null}; New-ItemProperty $p -Name $n -Value $v -PropertyType DWord -Force|Out-Null }
+# Historico da area de transferencia local ligado (Win+V), sem sincronizar
+Reg 'HKCU:\Software\Microsoft\Clipboard' 'EnableClipboardHistory' 1
+# Compressao de memoria ligada e arquivo de paginacao automatico
+Enable-MMAgent -MemoryCompression -EA SilentlyContinue
+$cs = Get-CimInstance Win32_ComputerSystem
+if (-not $cs.AutomaticManagedPagefile) { $cs | Set-CimInstance -Property @{AutomaticManagedPagefile=$true} }
+# Liberar o espaco reservado do Windows Update (uns 7 GB)
+DISM /Online /Set-ReservedStorageState /State:Disabled
+# Limpar caches de shader (ajuda quando jogo comeca a engasgar do nada)
+foreach($c in "$env:LOCALAPPDATA\NVIDIA\DXCache","$env:LOCALAPPDATA\NVIDIA\GLCache","$env:LOCALAPPDATA\D3DSCache","$env:LOCALAPPDATA\AMD\DxCache","${env:ProgramFiles(x86)}\Steam\steamapps\shadercache"){
+  if(Test-Path $c){ Remove-Item "$c\*" -Recurse -Force -EA SilentlyContinue }
+}
+Write-Host 'Pacote 6 aplicado. Reinicie o PC para valer tudo.' -ForegroundColor Green
+
+# ===== COLAR-REMOVER-BLOAT.txt =====
+# Remover SO a telemetria da Dell (a pedido do Vitor em 2026-12-11)
+# YourPhone, DevHome, Xbox e OneDrive FICAM.
+Get-AppxPackage -Name 'Dell.SupportAssistPCAnalytics' | Remove-AppxPackage -EA SilentlyContinue
+Write-Host 'Dell SupportAssist Analytics removido (se existia).' -ForegroundColor Green
+
+Write-Host 'TUDO APLICADO. Reinicie o PC.' -ForegroundColor Green
