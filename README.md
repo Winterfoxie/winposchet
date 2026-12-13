@@ -1,36 +1,59 @@
 # winposchet
-winposchet 2.0
 
-Windows 11 optimizer with a graphical interface, by **bezerra17**.
+A free Windows optimizer by **bezerra17**. Independent project, not affiliated with Porsche AG or Microsoft.
 
-**[⬇ Download the latest release](https://github.com/bezerra17/winposchet/releases/latest)**
+This repository is the **audit layer** of winposchet: every command it runs and everything it changes on Windows, open for inspection. The interface, layout and original ideas of the application are not part of this repository.
 
-## Features
+## Documentation
 
-- **Optimization blocks** — 9 blocks you can apply one by one or all at once: ET's gpedit (51 policies), games and system, privacy, Edge/Explorer/network, no-delay Wi-Fi, no-delay mouse and keyboard, and cleanup. Automatic backup and undo included.
-- **Optimization** — clears standby memory and closes marked programs before gaming, with Windows game tuning (power plan, Game Mode, Game DVR, GPU scheduling) and restore-to-originals.
-- **Games** — Steam library with per-game profiles (process priority, power plan, dedicated GPU, launch arguments) and an FPS, frametime and 1% low overlay (Ctrl+Shift+0).
-- **Tools** — Timer Resolution, TCPOptimizer, full maintenance, startup manager, drivers, and Vision Black/White cursor packs with one-click installer.
-- **Extras** — install programs via winget, Windows features, and update control.
-- **Overview** — live CPU, GPU, RAM and disk sensors, Windows Update checker and PC health.
-- Light/dark theme, interface colors, Portuguese and English.
+Full documentation lives in [docs/](docs/README.md): how it works, the main
+sections, every optimization block, what it changes, how it reads Windows
+data, drivers, and the group-policy backup and undo.
 
-## How to use
+## Requirements
 
-1. Download `winposchet.exe` from the [latest release](https://github.com/bezerra17/winposchet/releases/latest).
-2. Install the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) if Windows asks for it.
-3. Open winposchet and accept the administrator prompt.
+Windows 10 or 11, 64-bit. Download `winposchet.exe` from Releases and run it
+from any folder — no installer. See
+[requirements and install](docs/requirements-and-install.md).
 
-## Notes
+## 100% local core
 
-- The executable is unsigned, so SmartScreen may warn on first launch. Do not disable Smart App Control because of this.
-- winposchet does not disable Defender, firewall or Windows Update, and does not download anything silently.
-- Every optimization keeps a backup and can be undone inside the app.
+Optimization, modes, monitoring, overlay, backup and undo run entirely on
+your PC, with no internet connection needed and nothing sent anywhere.
+Internet is used only when you ask: update checks, downloads you select,
+and ping/DNS measurement. See [local and offline](docs/local-and-offline.md).
+
+## What it does
+
+- Optimization blocks: group policies, privacy and telemetry, services, power, network and Wi-Fi, mouse and keyboard, gaming and GPU.
+- Ready modes — Game, Balanced and Power saver — switching the whole PC profile in one click, with the previous plan restored.
+- Maintenance: program updates, temporary-file and cache cleanup, system and disk checks.
+- Monitoring: CPU/GPU load and temperature, memory, disk, network and a PC Score.
+- In-game overlay with FPS, frametime and hardware usage.
+- Game library with per-game profiles, Windows startup, drivers and cursors.
+- Backup before optimizing, with a full undo option.
+- Interface in English, Português, Español and Русский, with settings remembered.
+
+## What it sees, accesses or changes
+
+See [docs/what-it-changes.md](docs/what-it-changes.md) for the full list, and the
+[commands](commands/) folder for every command and registry key used.
+
+- **Registry** (current user and, with administrator, system): policies, privacy, Game Mode, background recording, GPU priority, mouse/keyboard, startup and cursors.
+- **Local group policies**, always with a backup of the original values first.
+- **Power plan**, keeping the previous plan to restore it.
+- **Telemetry services and scheduled tasks**, only those in the blocks you choose.
+- **Network**: DNS, Wi-Fi adapter properties and TCP parameters, only in the blocks you choose.
+- **Temporary files and cache** during cleanup and maintenance, with confirmation before deleting.
+- **Installed programs** through winget, only the ones you check.
+- **Hardware sensors** read from Windows and the graphics driver; CPU temperature requires the optional PawnIO driver, installed by you.
+- **Local Steam library** for the Library page; no login or password is ever requested.
+- **Internet**: only to check for updates on GitHub, download programs you check, and measure ping/DNS. No personal data is sent.
+- **Administrator**: the app opens in normal mode; actions that change the system show a lock first and ask for elevation.
+
+It does not disable Windows Defender, the firewall or Windows Update, and it does not touch accessibility shortcuts or window animations.
 
 ## Credits
 
-- Optimization base from [1155 do ET](https://www.youtube.com/@1155doET)'s Windows 11 video.
-- Interface inspired by [ResetExplode](https://github.com/GustavoReset/ResetExplode) (MIT), by GustavoReset.
-- Extra tools inspired by [ChrisTitusTech's WinUtil](https://github.com/ChrisTitusTech/winutil).
-
-Independent project, not affiliated with Porsche.
+- Group-policy method based on the 1155 do ET video.
+- HUD inspired by ResetExplode, by GustavoReset (MIT), with its own implementation.

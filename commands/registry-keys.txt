@@ -1,0 +1,2 @@
+HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\M'\nReg 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile' 'SystemResponsiveness' 0\n# Notificacoes fora da tela de bloqueio\nReg 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings' 'NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK' 0\nFim 'Pacote 4 aplicado. Reinicie o PC para valer tudo.'
+HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\

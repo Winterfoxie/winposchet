@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>winposchet</AssemblyName>
+    <Product>winposchet</Product>
+    <Version>2.1.0</Version>
+    <Optimize>true</Optimize>
+    <Company>bezerra17</Company>
+    <Authors>bezerra17</Authors>
+    <Product>winposchet</Product>
+    <Description>winposchet - otimizacao do Windows com backup e desfazer</Description>
+    <Copyright>Copyright (c) 2026 bezerra17</Copyright>
+    <AssemblyTitle>winposchet</AssemblyTitle>
+    <FileVersion>2.1.0.0</FileVersion>
+    <AssemblyVersion>2.1.0.0</AssemblyVersion>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+
+  </PropertyGroup>
+  <ItemGroup><Resource Include="logo.png"/></ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="ferramentas\TimerResolution.exe" LogicalName="ferramentas.TimerResolution.exe"/>
+    <EmbeddedResource Include="ferramentas\TCPOptimizer.exe" LogicalName="ferramentas.TCPOptimizer.exe"/>
+  </ItemGroup>
+  <ItemGroup><PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.2.8"/></ItemGroup>
+  <ItemGroup>
+    <Resource Include="kurumi.png"/>
+    <EmbeddedResource Include="cursores\black\Install.inf" LogicalName="cursor.black.Install.inf"/>
+    <EmbeddedResource Include="cursores\black\alternate.cur" LogicalName="cursor.black.alternate.cur"/>
+    <EmbeddedResource Include="cursores\black\busy.ani" LogicalName="cursor.black.busy.ani"/>
+    <EmbeddedResource Include="cursores\black\cross.cur" LogicalName="cursor.black.cross.cur"/>
+    <EmbeddedResource Include="cursores\black\dgn1.cur" LogicalName="cursor.black.dgn1.cur"/>
+    <EmbeddedResource Include="cursores\black\dgn2.cur" LogicalName="cursor.black.dgn2.cur"/>
+    <EmbeddedResource Include="cursores\black\handwriting.cur" LogicalName="cursor.black.handwriting.cur"/>
+    <EmbeddedResource Include="cursores\black\help.cur" LogicalName="cursor.black.help.cur"/>
+    <EmbeddedResource Include="cursores\black\horz.cur" LogicalName="cursor.black.horz.cur"/>
+    <EmbeddedResource Include="cursores\black\link.cur" LogicalName="cursor.black.link.cur"/>
+    <EmbeddedResource Include="cursores\black\move.cur" LogicalName="cursor.black.move.cur"/>
+    <EmbeddedResource Include="cursores\black\person.cur" LogicalName="cursor.black.person.cur"/>
+    <EmbeddedResource Include="cursores\black\pin.cur" LogicalName="cursor.black.pin.cur"/>
+    <EmbeddedResource Include="cursores\black\pointer.cur" LogicalName="cursor.black.pointer.cur"/>
+    <EmbeddedResource Include="cursores\black\text.cur" LogicalName="cursor.black.text.cur"/>
+    <EmbeddedResource Include="cursores\black\unavailiable.cur" LogicalName="cursor.black.unavailiable.cur"/>
+    <EmbeddedResource Include="cursores\black\vert.cur" LogicalName="cursor.black.vert.cur"/>
+    <EmbeddedResource Include="cursores\black\work.ani" LogicalName="cursor.black.work.ani"/>
+    <EmbeddedResource Include="cursores\white\Install.inf" LogicalName="cursor.white.Install.inf"/>
+    <EmbeddedResource Include="cursores\white\alternate.cur" LogicalName="cursor.white.alternate.cur"/>
+    <EmbeddedResource Include="cursores\white\busy.ani" LogicalName="cursor.white.busy.ani"/>
+    <EmbeddedResource Include="cursores\white\cross.cur" LogicalName="cursor.white.cross.cur"/>
+    <EmbeddedResource Include="cursores\white\dgn1.cur" LogicalName="cursor.white.dgn1.cur"/>
+    <EmbeddedResource Include="cursores\white\dgn2.cur" LogicalName="cursor.white.dgn2.cur"/>
+    <EmbeddedResource Include="cursores\white\handwriting.cur" LogicalName="cursor.white.handwriting.cur"/>
+    <EmbeddedResource Include="cursores\white\help.cur" LogicalName="cursor.white.help.cur"/>
+    <EmbeddedResource Include="cursores\white\horz.cur" LogicalName="cursor.white.horz.cur"/>
+    <EmbeddedResource Include="cursores\white\link.cur" LogicalName="cursor.white.link.cur"/>
+    <EmbeddedResource Include="cursores\white\move.cur" LogicalName="cursor.white.move.cur"/>
+    <EmbeddedResource Include="cursores\white\person.cur" LogicalName="cursor.white.person.cur"/>
+    <EmbeddedResource Include="cursores\white\pin.cur" LogicalName="cursor.white.pin.cur"/>
+    <EmbeddedResource Include="cursores\white\pointer.cur" LogicalName="cursor.white.pointer.cur"/>
+    <EmbeddedResource Include="cursores\white\text.cur" LogicalName="cursor.white.text.cur"/>
+    <EmbeddedResource Include="cursores\white\unavailiable.cur" LogicalName="cursor.white.unavailiable.cur"/>
+    <EmbeddedResource Include="cursores\white\vert.cur" LogicalName="cursor.white.vert.cur"/>
+    <EmbeddedResource Include="cursores\white\work.ani" LogicalName="cursor.white.work.ani"/>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="ferramentas\AltSnap1.68-inst.exe" LogicalName="ferramentas.AltSnap1.68-inst.exe"/>
+  </ItemGroup>
+  <ItemGroup>
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+</Project>
