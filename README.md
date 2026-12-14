@@ -25,19 +25,20 @@ in-game FPS overlay · bottleneck detector · dynamic PDF reports
 
 ## What is winposchet?
 
-winposchet is a Windows optimization and diagnostics application by **bezerra17**.
-It brings together the tweaks, tools and measurements a PC enthusiast usually
-scatters across a dozen utilities — group policies, privacy and telemetry
-controls, power plans, network tuning, maintenance, hardware monitoring, a
-game overlay and honest performance reports — in one dark, minimal interface
-that runs from a single `winposchet.exe`, with no installer.
+**winposchet** is a Windows optimization and diagnostics application by
+**bezerra17**. It brings the tweaks, tools and measurements a PC enthusiast
+usually scatters across a dozen utilities — group policies, privacy and
+telemetry controls, power plans, network tuning, maintenance, hardware
+monitoring, a game overlay and honest performance reports — into one dark,
+minimal interface that runs from a single `winposchet.exe`, with no installer.
 
-Everything runs **locally on your PC**. Optimization, modes, monitoring,
-overlay, backup and undo need no internet connection and send nothing
-anywhere. The only network activity is a discreet update check against this
-repository when the app opens, downloads you explicitly select, and the
-ping/DNS measurements you ask for. See
-[local and offline](docs/local-and-offline.md).
+| Principle | What it means in practice |
+| --- | --- |
+| **Local first** | Optimization, modes, monitoring, overlay, backup and undo run on your PC and send nothing anywhere. |
+| **Backup before change** | Original values are saved before anything is modified, and every block can be undone. |
+| **Honest numbers** | Success, partial success and failure are reported as they happened; a sensor that cannot be read safely shows a dash, never an invented value. |
+| **Administrator only when needed** | One executable opens in normal mode, marks admin-only actions with a padlock, and reopens elevated only when you confirm. |
+| **Free for everyone** | 100% free, no account, no login, no telemetry, no paywall. |
 
 > **This repository is the audit layer of winposchet.** Every command the app
 > runs and everything it changes on Windows is published here for inspection —
@@ -45,19 +46,35 @@ ping/DNS measurements you ask for. See
 > interface, layout and original ideas are not part of this repository.
 > See [how this repository works](#how-this-repository-works).
 
+The only network activity is a discreet update check against this repository
+when the app opens, downloads you explicitly select, and the ping/DNS
+measurements you ask for. See [local and offline](docs/local-and-offline.md).
+
 ## Features
 
-| Area | What you get |
+### Optimize
+
+| Feature | Details |
 | --- | --- |
 | **Optimization blocks** | Eight auditable blocks — group policies (51 policies), games and system, privacy and telemetry, Edge/Explorer/network, no-delay Wi-Fi, no-delay mouse and keyboard, gaming/GPU and cleanup — applied one by one or all at once, always with backup first. |
-| **Ready modes** | Game, Balanced, Power saver, Silent and Presentation switch the whole PC profile in one click; the previous power plan is saved and restored. |
+| **Ready modes** | **Game**, **Balanced**, **Power saver**, **Silent** and **Presentation** switch the whole PC profile in one click; the previous power plan is saved and restored. |
 | **WINPOSCHET OTIMIZA** | One-click pre-game routine: standby-memory purge, graceful closing of the programs you mark, and Windows game tuning (power plan, Game Mode, background recording, GPU scheduling) with restore-to-originals. |
-| **Live monitoring** | CPU load graph (1, 5 or 15 minutes), component table with temperature, load, clock and power read from Windows and the graphics driver, memory-and-disk donut, PC Health checklist and a PC Score out of 100 — with an honest dash wherever a sensor cannot be read safely. |
+| **Games** | Local Steam library scan with per-game profiles — process priority, high-performance power while playing, dedicated GPU, fullscreen-optimization handling and launch options. No login or password is ever requested. |
+
+### Monitor and measure
+
+| Feature | Details |
+| --- | --- |
+| **Live monitoring** | CPU load graph (1, 5 or 15 minutes), component table with temperature, load, clock and power read from Windows and the graphics driver, memory-and-disk donut, PC Health checklist and a PC Score out of 100. |
 | **In-game overlay** | FPS, frametime, 1% and 0.1% lows, CPU/GPU load, RAM and VRAM in an Afterburner-style readout, with a live frametime graph and your choice of colour, position and size. |
 | **Bottleneck detector** | A 5-second measurement of the real sensors that ranks what is holding performance back — CPU, GPU, RAM, temperature or monitor — with a concrete suggestion, plus a safe, limited CPU stress test, a light RAM test and a monitor test. |
 | **Benchmark** | CPU single/multi-core, memory read and latency, disk sequential and random 4K, and median ping — measured on your machine, with the method stated, and saved for the reports. |
-| **PDF reports** | Two reports generated 100% locally and adapted to each machine: a short PC Score report (score, formula, points earned and missing, item by item) and a full PC report (hardware, sensors, health, applied tweaks, backup/undo path and benchmark). Language and accent colour follow your settings. |
-| **Games** | Local Steam library scan with per-game profiles — process priority, high-performance power while playing, dedicated GPU, fullscreen-optimization handling and launch options. No login or password is ever requested. |
+
+### Report, maintain and personalise
+
+| Feature | Details |
+| --- | --- |
+| **PDF reports** | Two reports generated 100% locally and adapted to each machine: a short **PC Score report** (score, formula, points earned and missing, item by item) and a **full PC report** (hardware, sensors, health, applied tweaks, backup/undo path and benchmark). Language and accent colour follow your settings. |
 | **Maintenance and tools** | Program updates via the official winget, temporary-file and cache cleanup with confirmation, system and disk checks, startup manager, driver tools, Timer Resolution, TCP tuning, cursor packs and Windows features. |
 | **Backup and undo** | Original values are saved before anything changes; a Windows restore point can be created in one click, and every block can be undone. |
 | **Personalisation** | English (default), Português and Español across the whole app; an interface colour palette that recolours chart, logo, borders and constellations together; optional coloured border; corner image (none, Kurumi, or your own upload). Settings are remembered between sessions. |
@@ -77,13 +94,13 @@ the reports adapt to each computer at generation time.
 
 <p align="center"><em>The home screen: live CPU graph, Windows Update status, component table, memory-and-disk donut, PC Health with the PC Score, and the one-click ready modes.</em></p>
 
-The overview keeps the whole machine in sight: a live CPU-load graph over
-1, 5 or 15 minutes, a Windows Update check straight from Microsoft, and a
-component table — processor, graphics card, RAM and drive — with temperature,
-load, clock and power/usage read from Windows and the graphics driver. Where a
-sensor cannot be read safely (CPU temperature needs the optional PawnIO
-driver), the app shows an honest dash instead of inventing a number. Below sit
-the memory-and-disk donut, recent events, the PC Health checklist with the PC
+The whole machine in sight: a live CPU-load graph over 1, 5 or 15 minutes, a
+Windows Update check straight from Microsoft, and a component table —
+processor, graphics card, RAM and drive — with temperature, load, clock and
+power/usage read from Windows and the graphics driver. Where a sensor cannot
+be read safely (CPU temperature needs the optional PawnIO driver), the app
+shows an honest dash instead of inventing a number. Below sit the
+memory-and-disk donut, recent events, the PC Health checklist with the PC
 Score, and the ready modes. The sidebar groups every area: optimization
 blocks, maintenance and tools, security and undo, PC Score, games, extras and
 trust (backup, statistics, settings and credits).
@@ -96,13 +113,13 @@ trust (backup, statistics, settings and credits).
 
 <p align="center"><em>Language and interface colour, your way — English, Português or Español, a palette that recolours the whole interface, and a corner image of your choice.</em></p>
 
-English (default), Português and Español apply across the entire app —
-menus, tray, dialogs and dynamically built labels included. The colour
-palette recolours the chart, logo, borders and constellations together, the
-coloured border is optional, and the corner image can be none, Kurumi, or an
-image of your own uploaded in Settings (only one at a time, removable back to
-none). Every setting is remembered when the app closes and reopens, and the
-update check against this repository is one click away.
+English (default), Português and Español apply across the entire app — menus,
+tray, dialogs and dynamically built labels included. The colour palette
+recolours the chart, logo, borders and constellations together, the coloured
+border is optional, and the corner image can be none, Kurumi, or an image of
+your own uploaded in Settings (only one at a time, removable back to none).
+Every setting is remembered when the app closes and reopens, and the update
+check against this repository is one click away.
 
 ### Bottleneck detector
 
@@ -164,28 +181,17 @@ PC — while the product itself stays closed:
 
 In other words: you can audit exactly what winposchet runs, reads and changes
 before trusting it with your PC, but this repository cannot be cloned into a
-copy of the application. Start with the
-[audit guide](docs/audit-guide.md).
+copy of the application. Start with the [audit guide](docs/audit-guide.md).
 
 ## Safety and backup
 
-- **Backup before change.** Original registry, policy, DNS, power-plan and
-  startup values are saved before anything is modified, and every block has
-  an undo path. A Windows restore point can be created from the Automatic
-  backup page.
-- **Nothing dangerous by default.** winposchet does not disable Windows
-  Defender, the firewall or the Windows Update service, does not touch
-  accessibility shortcuts or window animations, and never asks you to disable
-  Smart App Control.
-- **Honest results.** Actions report success, partial success or failure as
-  they actually happened; unreadable sensors show a dash; the Score explains
-  its own formula.
-- **Administrator only when needed.** A single `winposchet.exe` contains both
-  modes: it opens in normal mode (NORMAL MODE badge), marks admin-only
-  actions with a padlock, and reopens itself as administrator (ADMIN badge)
-  only when you confirm. There is no installer and no separate admin download.
-- **Local by default.** No account, no login, no telemetry. Settings and
-  backups live in `%AppData%\winposchet` on your own PC.
+| Safeguard | How it works |
+| --- | --- |
+| **Backup before change** | Original registry, policy, DNS, power-plan and startup values are saved before anything is modified, and every block has an undo path. A Windows restore point can be created from the Automatic backup page. |
+| **Nothing dangerous by default** | winposchet does not disable Windows Defender, the firewall or the Windows Update service, does not touch accessibility shortcuts or window animations, and never asks you to disable Smart App Control. |
+| **Honest results** | Actions report success, partial success or failure as they actually happened; unreadable sensors show a dash; the Score explains its own formula. |
+| **Administrator only when needed** | A single `winposchet.exe` contains both modes: it opens in normal mode (NORMAL MODE badge), marks admin-only actions with a padlock, and reopens itself as administrator (ADMIN badge) only when you confirm. There is no installer and no separate admin download. |
+| **Local by default** | No account, no login, no telemetry. Settings and backups live in `%AppData%\winposchet` on your own PC. |
 
 ### What it sees, accesses or changes
 
@@ -215,7 +221,7 @@ every command and registry key in [`commands/`](commands/). In short:
 
 ## Requirements and download
 
-**Requirements**
+### Requirements
 
 - Windows 10 or 11, 64-bit.
 - [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)
@@ -223,7 +229,7 @@ every command and registry key in [`commands/`](commands/). In short:
 - Administrator rights only for the actions marked with a padlock; everything
   else runs in normal mode.
 
-**Download**
+### Download
 
 1. Download `winposchet.exe` from the
    [Releases page](https://github.com/bezerra17/winposchet/releases).
@@ -237,7 +243,7 @@ every command and registry key in [`commands/`](commands/). In short:
 > launch while the file builds reputation. Verify the SHA-256 published with
 > each release, and do not disable Smart App Control because of this.
 
-**Updates**
+### Updates
 
 On opening, winposchet discreetly checks this repository for a newer release.
 When one exists, it offers the download, verifies the SHA-256 before
@@ -249,19 +255,25 @@ automatically if the new version fails to start. Your settings in
 
 ## Documentation
 
-| Document | Contents |
+| Start here | Contents |
 | --- | --- |
 | [Documentation index](docs/README.md) | Map of everything below |
+| [Audit guide](docs/audit-guide.md) | How to verify the app against this repository |
 | [How it works](docs/how-it-works.md) | Architecture and execution model |
 | [Main sections](docs/main-sections.md) | Every area of the app, page by page |
+
+| Safety and transparency | Contents |
+| --- | --- |
 | [What it changes](docs/what-it-changes.md) | The complete list of changes per block |
-| [Audit guide](docs/audit-guide.md) | How to verify the app against this repository |
 | [Local and offline](docs/local-and-offline.md) | What runs offline and the few online moments |
 | [Permissions](docs/permissions.md) | Normal mode vs administrator, no account, no telemetry |
 | [Network and embedded tools](docs/network-and-embedded-tools.md) | Endpoints contacted and tools embedded in the app |
+| [Group-policy backup and undo](docs/gpedit-undo.md) | How the gpedit backup is made and restored |
+
+| Hardware and setup | Contents |
+| --- | --- |
 | [Reading Windows data](docs/reading-windows-data.md) | How sensors and system data are read |
 | [Drivers](docs/drivers.md) | Driver pages and the optional PawnIO driver |
-| [Group-policy backup and undo](docs/gpedit-undo.md) | How the gpedit backup is made and restored |
 | [Requirements and install](docs/requirements-and-install.md) | System requirements, download and updates |
 | [Credits and terms](docs/credits-and-terms.md) | Credits, optional donation and terms of use |
 
@@ -277,14 +289,14 @@ generated in the app from the receiving address
 transfers cannot be refunded). Donating unlocks nothing — every feature is
 free for everyone.
 
-**Credits**
+### Credits
 
 - Group-policy method based on the **1155 do ET** video.
 - HUD inspired by **ResetExplode**, by GustavoReset (MIT), with its own
   implementation — see [`credits/`](credits/).
 - Restore-point approach informed by **ChrisTitusTech's WinUtil** (MIT).
 
-**Terms**
+### Terms
 
 Reverse engineering, decompiling, disassembling, or attempting to extract the
 source code of winposchet is prohibited, except where applicable law
