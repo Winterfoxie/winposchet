@@ -12,6 +12,6 @@ confirmation, system file and disk checks, timer resolution, network tools,
 startup entries, drivers and cursors.
 
 ## Safety and undo
-Backup of original values before optimizing, restore point, honest
+Automatic backup of original values before optimizing, honest
 done/partial/failed logging, and full undo restoring what was saved.
 Administrator actions show a lock before asking for elevation.
