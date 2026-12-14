@@ -76,7 +76,7 @@ measurements you ask for. See [local and offline](docs/local-and-offline.md).
 | --- | --- |
 | **PDF reports** | Two reports generated 100% locally and adapted to each machine: a short **PC Score report** (score, formula, points earned and missing, item by item) and a **full PC report** (hardware, sensors, health, applied tweaks, backup/undo path and benchmark). Language and accent colour follow your settings. |
 | **Maintenance and tools** | Program updates via the official winget, temporary-file and cache cleanup with confirmation, system and disk checks, startup manager, driver tools, Timer Resolution, TCP tuning, cursor packs and Windows features. |
-| **Backup and undo** | Original values are saved before anything changes; a Windows restore point can be created in one click, and every block can be undone. |
+| **Automatic backup** | Original values are saved before anything changes. The Automatic backup page lists every saved backup with date, size and type — optimization, Windows Update, DNS, startup, cursor, game tuning and dated driver backups — and restores from there with confirmation, administrator when the area requires it, and full validation before any value is touched. Invalid backups are shown but never restored over anything. |
 | **Personalisation** | English (default), Português and Español across the whole app; an interface colour palette that recolours chart, logo, borders and constellations together; optional coloured border; corner image (none, Kurumi, or your own upload). Settings are remembered between sessions. |
 
 ## Screenshots
@@ -187,7 +187,7 @@ copy of the application. Start with the [audit guide](docs/audit-guide.md).
 
 | Safeguard | How it works |
 | --- | --- |
-| **Backup before change** | Original registry, policy, DNS, power-plan and startup values are saved before anything is modified, and every block has an undo path. A Windows restore point can be created from the Automatic backup page. |
+| **Backup before change** | Original registry, policy, DNS, power-plan and startup values are saved before anything is modified, and every block has an undo path. The Automatic backup page lists each saved backup (date, size and type) and restores it from there with confirmation and full validation first. |
 | **Nothing dangerous by default** | winposchet does not disable Windows Defender, the firewall or the Windows Update service, does not touch accessibility shortcuts or window animations, and never asks you to disable Smart App Control. |
 | **Honest results** | Actions report success, partial success or failure as they actually happened; unreadable sensors show a dash; the Score explains its own formula. |
 | **Administrator only when needed** | A single `winposchet.exe` contains both modes: it opens in normal mode (NORMAL MODE badge), marks admin-only actions with a padlock, and reopens itself as administrator (ADMIN badge) only when you confirm. There is no installer and no separate admin download. |

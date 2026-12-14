@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.13
+- Automatic backup page now lists every saved backup with date, size
+  and type (optimization, Windows Update, DNS, startup, cursor, game
+  tuning and dated driver backups) and restores from there, with
+  confirmation, administrator when the area requires it, and full
+  validation before any value is touched. Invalid backups are listed
+  but never restored over anything.
+
 ## 2.1.12
 - Restore point removed; automatic backup of original values and the
   backup folder remain.
