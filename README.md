@@ -4,6 +4,72 @@ A free Windows optimizer by **bezerra17**. Independent project, not affiliated w
 
 This repository is the **audit layer** of winposchet: every command it runs and everything it changes on Windows, open for inspection. The interface, layout and original ideas of the application are not part of this repository.
 
+## Screenshots
+
+Real screenshots from the application and from the PDF reports it generates
+locally. Hardware values, colours and language follow the PC and the settings
+of the person using it; nothing in these images is hardcoded for one machine.
+
+### Overview
+
+![winposchet overview](docs/screenshots/overview.svg)
+
+The home screen: a live CPU-load graph (1, 5 or 15 minutes), a Windows
+Update check straight from Microsoft, and a component table with processor,
+graphics card, RAM and drive — temperature, load, clock and power/usage read
+from Windows and the graphics driver, with an honest dash where a sensor
+cannot be read safely (CPU temperature needs the optional PawnIO driver).
+Below, the memory-and-disk donut, recent events, PC Health with the PC Score
+and the one-click ready modes (Game, Balanced, Power saver and more). The
+sidebar groups every area: optimization blocks, maintenance and tools,
+security and undo, PC Score, games, extras and trust (backup, statistics,
+settings and credits).
+
+### Settings
+
+![winposchet settings](docs/screenshots/settings.svg)
+
+Language and interface colour, your way: English (default), Português and
+Español across the whole app, a colour palette that recolours the chart, logo,
+borders and constellations together, an optional coloured border, and a
+corner image — none, Kurumi, or an image of your own uploaded in Settings
+(only one at a time, removable back to none). Settings are remembered when
+the app closes and reopens, and the update check against this repository is
+one click away.
+
+### Bottleneck detector
+
+![winposchet bottleneck detector](docs/screenshots/bottleneck-detector.svg)
+
+What is holding performance back right now — CPU, GPU, RAM, temperature or
+the monitor. It measures the real sensors for 5 seconds (CPU load and busiest
+core, GPU load, temperature and VRAM, RAM, and, with the overlay on in a
+game, FPS, frametime and 1% low), gives a ranked verdict with a suggestion,
+and says plainly when something could not be measured instead of guessing.
+The same page holds the safe stress test (short, limited CPU stress with a
+stop button and automatic stop), a light RAM test and the monitor test, with
+everything written to the log.
+
+### PC Score report (PDF)
+
+![winposchet PC Score report](docs/screenshots/pc-score-report.svg)
+
+The short PDF report, generated 100% locally: the PC Score out of 100 with
+the white crown, the exact formula behind it, how many points were earned and
+how many are left, and — item by item on the next page — what is already
+right on that PC and what is missing. The accent colour follows the colour
+chosen in Settings.
+
+### Full PC report (PDF)
+
+![winposchet full PC report](docs/screenshots/full-pc-report.svg)
+
+The complete PDF report: the whole PC, not just the score. Full hardware,
+sensors and health, applied tweaks and where the Score came from, backup and
+the undo path, and a benchmark (CPU, memory, disk and ping) measured on that
+machine with the method stated — read from the PC at generation time, with a
+dash for anything that cannot be read safely, never invented.
+
 ## Documentation
 
 Full documentation lives in [docs/](docs/README.md): how it works, the main
