@@ -1,2 +1,63 @@
-HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\M'\nReg 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile' 'SystemResponsiveness' 0\n# Notificacoes fora da tela de bloqueio\nReg 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings' 'NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK' 0\nFim 'Pacote 4 aplicado. Reinicie o PC para valer tudo.'
-HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\
+Registry paths touched by the winposchet command blocks (app v2.1.9),
+extracted from Blocks.cs. Original values are backed up before writing
+and restored by the undo script.
+
+HKCU:\Control Panel\Desktop
+HKCU:\Control Panel\Keyboard
+HKCU:\Control Panel\Mouse
+HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer
+HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32
+HKCU:\Software\Microsoft\Clipboard
+HKCU:\Software\Microsoft\GameBar
+HKCU:\Software\Microsoft\InputPersonalization
+HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo
+HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer
+HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize
+HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings
+HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy
+HKCU:\Software\Microsoft\Windows\CurrentVersion\Search
+HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize
+HKCU:\Software\Valve\Steam
+HKCU:\System\GameConfigStore
+HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion
+HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile
+HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer
+HKLM:\SOFTWARE\Policies\Microsoft\Dsh
+HKLM:\SOFTWARE\Policies\Microsoft\Edge
+HKLM:\SOFTWARE\Policies\Microsoft\FindMyDevice
+HKLM:\SOFTWARE\Policies\Microsoft\MicrosoftEdge\Main
+HKLM:\SOFTWARE\Policies\Microsoft\MicrosoftEdge\TabPreloader
+HKLM:\SOFTWARE\Policies\Microsoft\PushToInstall
+HKLM:\SOFTWARE\Policies\Microsoft\Speech
+HKLM:\SOFTWARE\Policies\Microsoft\WindowsStore
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\GameDVR
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\SettingSync
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\System
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU
+HKLM:\SOFTWARE\Valve\Steam
+HKLM:\SOFTWARE\WOW6432Node\Valve\Steam
+HKLM:\SYSTEM\CurrentControlSet\Control\Class\{36fc9e60-c465-11cf-8056-444553540000}
+HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem
+HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers
+HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes
+HKLM:\SYSTEM\CurrentControlSet\Services
+HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters\Interfaces\{
+HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces
+HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{
+HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Class\\\{36fc9e60-c465-11cf-8056-444553540000\}\\\d{4}
+HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Power\\User\\PowerSchemes
+HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\\{

@@ -1,5 +1,8 @@
-// Ready power modes through powercfg. The previous plan is saved first and
-// restored when returning to Balanced. Runs locally, no internet needed.
+// Ready power modes through powercfg: Game, Balanced, Power saver,
+// Silent (CPU capped in its own duplicated plan) and Presentation.
+// The previous plan is saved first and restored when returning to
+// Balanced; a mode plan is duplicated only if it does not exist yet.
+// Runs locally, no internet needed.
 using System.Diagnostics;
 
 namespace winposchet;

@@ -1,37 +1,763 @@
-# winposchet — runs 100% locally. This script needs no internet connection and sends nothing anywhere.
+<#
+  winposchet audit script - 2. Games and system
+  Extracted line by line from the current app (v2.1.9) command blocks.
+  Runs 100% locally, needs no internet and sends nothing anywhere.
+  Run in PowerShell as administrator. It records the original values
+  it touches (backup JSON in %AppData%\winposchet) before changing
+  anything, validates backups with an allowlist on undo, uses only
+  absolute System32 executables and a clean environment, and exits
+  0 = ok, 2 = finished with warnings (partial), 1 = failure.
+  User-facing messages are trilingual (pt/en/es) in the code itself;
+  inline comments are kept exactly as in the app for audit fidelity.
+#>
 $ErrorActionPreference='Continue'
+# Ambiente limpo (defesa em profundidade; o winposchet ja lanca o
+# PowerShell elevado com ambiente limpo e -NoProfile): PATH e
+# PSModulePath herdados apontam para pastas do usuario e permitiriam
+# executavel/modulo plantado rodando como admin. Aqui ficam so os
+# caminhos do sistema, e hooks de runtime sao removidos.
+$script:sys32Env=[Environment]::SystemDirectory
+$env:PATH="$script:sys32Env;$([IO.Path]::GetDirectoryName($script:sys32Env));$script:sys32Env\Wbem;$script:sys32Env\WindowsPowerShell\v1.0"
+$env:PSModulePath="$script:sys32Env\WindowsPowerShell\v1.0\Modules"
+foreach($varHook in 'DOTNET_STARTUP_HOOKS','DOTNET_ADDITIONAL_DEPS','DOTNET_SHARED_STORE','DOTNET_ROOT','CORECLR_PROFILER','CORECLR_ENABLE_PROFILING','COR_PROFILER','COR_ENABLE_PROFILING','COMPlus_Profiler','PSExecutionPolicyPreference'){Remove-Item "Env:$varHook" -ErrorAction SilentlyContinue}
+if(-not $script:idioma){$vIdioma=Get-Variable Idioma -ValueOnly -ErrorAction SilentlyContinue; if($vIdioma){$script:idioma=[string]$vIdioma}}
+if($script:idioma -notin 'pt','en','es'){
+  $script:idioma='en'
+  try{
+    foreach($pastaCfgIdioma in 'winposchet','winposche'){
+      $cfgIdioma=Join-Path ([Environment]::GetFolderPath('ApplicationData')) "$pastaCfgIdioma\config-v2.txt"
+      if(-not [IO.File]::Exists($cfgIdioma)){continue}
+      $fiCfg=Get-Item $cfgIdioma -Force -ErrorAction Stop
+      if($fiCfg.Length -le 65536 -and -not($fiCfg.Attributes -band [IO.FileAttributes]::ReparsePoint)){
+        $achadosIdioma=[regex]::Matches([IO.File]::ReadAllText($cfgIdioma),'(?mi)^\s*idioma\s*=\s*(pt|en|es)\s*$')
+        if($achadosIdioma.Count -gt 0){$script:idioma=$achadosIdioma[$achadosIdioma.Count-1].Groups[1].Value.ToLowerInvariant()}
+      }
+      break
+    }
+  }catch{}
+}
+function Msg($pt,$en,$es){if($script:idioma -eq 'en'){return $en}; if($script:idioma -eq 'es'){return $es}; return $pt}
+function TraduzirLog($m){
+  if($script:idioma -eq 'pt' -or -not $m){return $m}
+  foreach($par in @(@('conta de administrador diferente da conta da sessao','administrator account different from the session account','cuenta de administrador distinta de la cuenta de la sesion'),@('conta de administrador diferente da sessao','administrator account different from the session','cuenta de administrador distinta de la sesion'),@('o backup vai para o perfil do administrador','the backup goes to the administrator profile','el backup va al perfil del administrador'),@('iriam para o perfil do administrador','would go to the administrator profile','irian al perfil del administrador'),@('itens HKCU recusados','HKCU items refused','elementos HKCU rechazados'),@('rode elevando a sua propria conta','run it elevating your own account','ejecutalo elevando tu propia cuenta'),@('nao para o seu','not to yours','no al tuyo'),@('tem dependente(s) rodando fora da lista de restauracao','has dependent(s) running outside the restore list','tiene dependiente(s) en ejecucion fuera de la lista de restauracion'),@('nao serao religados automaticamente','will not be restarted automatically','no se reiniciaran automaticamente'),@('so o tipo de inicializacao foi ajustado','only the startup type was adjusted','solo se ajusto el tipo de inicio'),@('ajuste de energia nao existe neste PC/plano','power setting does not exist on this PC/plan','el ajuste de energia no existe en esta PC/plan'),@('nao existe neste Windows: nada a desligar','does not exist on this Windows: nothing to disable','no existe en este Windows: nada que desactivar'),@('nao existe neste Windows','does not exist on this Windows','no existe en este Windows'),@('nao consegui remover o item de backup recem-criado','could not remove the newly created backup item','no pude quitar el elemento de backup recien creado'),@('gravada, mas nao consegui conferir','written, but could not verify','guardada, pero no pude verificar'),@('placa nao aceita','adapter does not accept it','la tarjeta no lo acepta'),@('depois de gravar','after writing','despues de guardar'),@('tem link/junction em algum componente: nao limpei, para nao apagar fora da pasta','has a link/junction in some component: not cleaned, to avoid deleting outside the folder','tiene un enlace/junction en algun componente: no se limpio, para no borrar fuera de la carpeta'),@('nao e uma pasta: nao limpei','is not a folder: not cleaned','no es una carpeta: no se limpio'),@('backup explicito mantido em ','explicit backup kept in ','backup explicito conservado en '),@('pede reiniciar para valer','asks for a restart to take effect','pide reiniciar para surtir efecto'),@('nao encontrado em ','not found in ','no encontrado en '),@('nao voltou a rodar','did not run again','no volvio a ejecutarse'),@('nao foi possivel','was not possible','no fue posible'),@('nao consegui','could not','no pude'),@('nao conferiu','did not verify','no verifico'),@('nao aplicado','not applied','no aplicado'),@('nao aplicada','not applied','no aplicada'),@('nao ficou','did not become','no quedo'),@('nao parou','did not stop','no se detuvo'),@('nao limpo','not cleaned','no se limpio'),@('(nao apagado)','(not deleted)','(no borrado)'),@('propriedade ','property ','propiedad '),@('servico ','service ','servicio '),@('tarefa ','task ','tarea '),@('conferir ','verify ','verificar '),@('codigo ','exit code ','codigo '),@('esperado','expected','esperado'),@('ficou ','stayed ','quedo '))){$m=$m.Replace($par[0],$(if($script:idioma -eq 'es'){$par[2]}else{$par[1]}))}
+  return $m
+}
 $script:falhas=@(); $script:avisos=@()
-function Falha($m){$script:falhas+=$m; Write-Host "FAILURE: $m" -ForegroundColor Red}
-function Aviso($m){$script:avisos+=$m; Write-Host "WARNING: $m" -ForegroundColor Yellow}
-function ChecarNativo($nome){if($LASTEXITCODE -ne 0){Falha "$nome (code $LASTEXITCODE)"}}
-function Reg($p,$n,$v){try{if(-not(Test-Path $p)){New-Item $p -Force -ErrorAction Stop|Out-Null}; New-ItemProperty $p -Name $n -Value $v -PropertyType DWord -Force -ErrorAction Stop|Out-Null; if((Get-ItemProperty $p -ErrorAction Stop).$n -ne $v){Falha "$p\$n did not become $v"}}catch{Falha "$p\$n : $($_.Exception.Message)"}}
-function Fim($msgOk){if($script:falhas.Count -gt 0){Write-Host "FINISHED WITH $($script:falhas.Count) FAILURE(S): $($script:falhas -join '; ')" -ForegroundColor Red; exit 1}; if($script:avisos.Count -gt 0){Write-Host "Finished with $($script:avisos.Count) warning(s), see above. $msgOk" -ForegroundColor Yellow; exit 0}; Write-Host $msgOk -ForegroundColor Green}
-# Games: Game Mode on, background recording off, GPU scheduling
+function Falha($m){$m=TraduzirLog $m; $script:falhas+=$m; Write-Host "$(Msg 'FALHA' 'FAILED' 'FALLO'): $m" -ForegroundColor Red}
+function Aviso($m){$m=TraduzirLog $m; $script:avisos+=$m; Write-Host "$(Msg 'AVISO' 'WARNING' 'AVISO'): $m" -ForegroundColor Yellow}
+function Nota($m){$m=TraduzirLog $m; Write-Host "$(Msg 'NOTA' 'NOTE' 'NOTA'): $m" -ForegroundColor Cyan}
+function ChecarNativo($nome){if($LASTEXITCODE -ne 0){Falha "$nome (codigo $LASTEXITCODE)"}}
+# Conta elevada diferente da conta da sessao (UAC com credencial de
+# outro admin): HKCU apontaria para o perfil do administrador, nao
+# para o usuario logado. Detecta pelo dono do explorer.exe da mesma
+# sessao; so recusa quando a diferenca e positiva (erro = nao recusa).
+$script:hkcuOutraConta=$null; $script:hkcuAvisado=$false
+function ContaElevadaDivergente{
+  if($null -ne $script:hkcuOutraConta){return $script:hkcuOutraConta}
+  $script:hkcuOutraConta=$false
+  try{
+    $sidAtual=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $sessao=(Get-Process -Id $PID -ErrorAction Stop).SessionId
+    foreach($proc in @(Get-CimInstance Win32_Process -Filter "Name='explorer.exe'" -ErrorAction Stop)){
+      if($proc.SessionId -ne $sessao){continue}
+      $dono=Invoke-CimMethod -InputObject $proc -MethodName GetOwnerSid -ErrorAction Stop
+      if($dono.Sid -and $dono.Sid -ne $sidAtual){$script:hkcuOutraConta=$true}
+      break
+    }
+  }catch{}
+  return $script:hkcuOutraConta
+}
+function RecusarHkcuOutraConta($p){
+  if($p -notlike 'HKCU:*'){return $false}
+  if(-not(ContaElevadaDivergente)){return $false}
+  if(-not $script:hkcuAvisado){
+    $script:hkcuAvisado=$true
+    Aviso (Msg 'conta de administrador diferente da conta da sessao: itens HKCU recusados (iriam para o perfil do administrador, nao para o seu); rode elevando a sua propria conta' 'administrator account different from the session account: HKCU items refused (they would go to the administrator profile, not yours); run it elevating your own account' 'cuenta de administrador distinta de la cuenta de la sesion: elementos HKCU rechazados (irian al perfil del administrador, no al tuyo); ejecutalo elevando tu propia cuenta')
+  }
+  return $true
+}
+function Reg($p,$n,$v){if(RecusarHkcuOutraConta $p){return}; try{BkReg $p $n; if(-not(Test-Path $p)){New-Item $p -Force -ErrorAction Stop|Out-Null}; New-ItemProperty $p -Name $n -Value $v -PropertyType DWord -Force -ErrorAction Stop|Out-Null; $chaveReg=Get-Item $p -ErrorAction Stop; if($chaveReg.GetValueKind($n).ToString() -ne 'DWord' -or $chaveReg.GetValue($n) -ne $v){Falha "$p\$n nao ficou $v"}}catch{Falha "$p\$n : $($_.Exception.Message)"}}
+# Aviso = nem tudo foi aplicado: sai com codigo 2, nunca como sucesso.
+# Nota = informacao (ex.: pede reiniciar), nao conta como falha/aviso.
+function Fim($msgOk){
+  if($script:falhas.Count -gt 0){Write-Host "$(Msg 'TERMINOU COM' 'FINISHED WITH' 'TERMINO CON') $($script:falhas.Count) $(Msg 'FALHA(S)' 'FAILURE(S)' 'FALLO(S)'): $($script:falhas -join '; ')" -ForegroundColor Red; exit 1}
+  if($script:avisos.Count -gt 0){Write-Host "$(Msg 'Terminou com' 'Finished with' 'Termino con') $($script:avisos.Count) $(Msg 'aviso(s): nem tudo foi aplicado, veja acima. Resumo pedido:' 'warning(s): not everything was applied, see above. Requested summary:' 'aviso(s): no todo se aplico, vea arriba. Resumen pedido:') $msgOk" -ForegroundColor Yellow; exit 2}
+  Write-Host $msgOk -ForegroundColor Green
+}
+# Executaveis do sistema sempre pelo caminho absoluto do System32
+# (nome solto depende do PATH/pasta atual e aceita executavel plantado).
+$script:sys32=[Environment]::SystemDirectory
+$script:exePowercfg=Join-Path $script:sys32 'powercfg.exe'
+$script:exeNetsh=Join-Path $script:sys32 'netsh.exe'
+$script:exeReg=Join-Path $script:sys32 'reg.exe'
+$script:exeDism=Join-Path $script:sys32 'DISM.exe'
+$script:exeSfc=Join-Path $script:sys32 'sfc.exe'
+$script:exeGpupdate=Join-Path $script:sys32 'gpupdate.exe'
+function ExigirAdminScript{
+  $principal=New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+  if(-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){
+    Write-Host (Msg 'ERRO: abra o PowerShell como Administrador e rode de novo. Nada foi aplicado.' 'ERROR: open PowerShell as Administrator and run again. Nothing was applied.' 'ERROR: abra PowerShell como Administrador y ejecute de nuevo. No se aplico nada.') -ForegroundColor Red
+    exit 1
+  }
+}
+ExigirAdminScript
+# Conta elevada divergente (UAC com outro admin): avisar ja no inicio,
+# porque backup e cache do perfil vao para o administrador, nao para
+# a sessao (sem tentar resolver pelo ProfileList: risco de errar perfil).
+if(ContaElevadaDivergente){$script:hkcuAvisado=$true; Aviso "conta de administrador diferente da conta da sessao: o backup vai para o perfil do administrador ($([Environment]::GetFolderPath('ApplicationData'))\winposchet), nao para o seu, e itens HKCU/cache do seu perfil sao recusados/pulados; o Desfazer rodado pela sua conta nao vai encontrar esse backup; rode elevando a sua propria conta"}
+# Backup em pasta editavel sem admin: leitura unica (o conteudo validado
+# e o mesmo usado, sem reler o arquivo depois), sem seguir link, com
+# teto de tamanho e recusando arquivo gravavel por todos/usuarios.
+# Plantio pela MESMA conta do usuario nao da para distinguir de backup
+# legitimo sem segredo; por isso a validacao de conteudo e fail-closed
+# (allowlist, tipos e valores dentro do permitido).
+function ExisteArquivo($arq){
+  try{$null=Get-Item $arq -Force -ErrorAction Stop; return $true}
+  catch [System.Management.Automation.ItemNotFoundException]{return $false}
+  catch [IO.FileNotFoundException]{return $false}
+  catch [IO.DirectoryNotFoundException]{return $false}
+}
+function VerificarDaclBackup($arq){
+  try{$acl=Get-Acl $arq -ErrorAction Stop}catch{throw "nao consegui conferir as permissoes do backup: $($_.Exception.Message)"}
+  foreach($regra in @($acl.Access)){
+    if($regra.AccessControlType -ne 'Allow'){continue}
+    $sid=$null
+    try{$sid=$regra.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value}catch{continue}
+    if($sid -notin 'S-1-1-0','S-1-5-11','S-1-5-32-545'){continue}
+    # WriteData|AppendData|WriteExtendedAttributes|WriteAttributes|
+    # DeleteSubdirectoriesAndFiles|Delete|ChangePermissions|TakeOwnership
+    if([int]$regra.FileSystemRights -band 852310){throw 'backup gravavel por todos/usuarios: origem nao confiavel'}
+  }
+}
+function LerJsonSeguro($arq){
+  $fi=Get-Item $arq -Force -ErrorAction Stop
+  if($fi.PSIsContainer){throw 'nao e um arquivo'}
+  if($fi.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'o arquivo e um link'}
+  if($fi.Length -le 0 -or $fi.Length -gt 1048576){throw 'tamanho invalido'}
+  VerificarDaclBackup $arq
+  $fs=[IO.File]::Open($arq,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+  try{
+    if($fs.Length -le 0 -or $fs.Length -gt 1048576){throw 'tamanho invalido'}
+    $bytes=New-Object byte[] ([int]$fs.Length)
+    $lidos=0
+    while($lidos -lt $bytes.Length){$n=$fs.Read($bytes,$lidos,$bytes.Length-$lidos); if($n -le 0){break}; $lidos+=$n}
+    if($lidos -ne $bytes.Length){throw 'leitura incompleta'}
+  }finally{$fs.Dispose()}
+  $raw=[Text.Encoding]::UTF8.GetString($bytes).TrimStart([char]0xFEFF)
+  if([string]::IsNullOrWhiteSpace($raw)){throw 'arquivo vazio'}
+  return ,($raw|ConvertFrom-Json -ErrorAction Stop)
+}
+# Escrita atomica: temporario com nome aleatorio (GUID) na mesma pasta,
+# criado com CreateNew (link plantado no nome nao e seguido), recusando
+# pasta/destino linkados e trocando pelo destino de uma vez no fim.
+function GravarAtomico($arq,$conteudo,$sobrescrever){
+  $dir=Split-Path $arq
+  if(ExisteArquivo $dir){
+    $di=Get-Item $dir -Force -ErrorAction Stop
+    if(-not $di.PSIsContainer){throw "a pasta do backup nao e uma pasta: $dir"}
+    if($di.Attributes -band [IO.FileAttributes]::ReparsePoint){throw "a pasta do backup e um link/junction: $dir"}
+  }else{
+    New-Item $dir -ItemType Directory -Force -ErrorAction Stop|Out-Null
+    $di=Get-Item $dir -Force -ErrorAction Stop
+    if($di.Attributes -band [IO.FileAttributes]::ReparsePoint){throw "a pasta do backup e um link/junction: $dir"}
+  }
+  if(ExisteArquivo $arq){
+    $fi=Get-Item $arq -Force -ErrorAction Stop
+    if($fi.PSIsContainer){throw 'o destino do backup e uma pasta'}
+    if($fi.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'o arquivo de destino e um link: nao gravo atraves dele'}
+    if(-not $sobrescrever){throw 'o arquivo de destino ja existe'}
+  }
+  $tmp="$arq.$([guid]::NewGuid().ToString('N')).tmp"
+  try{
+    $fs=[IO.File]::Open($tmp,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try{
+      $esc=New-Object IO.StreamWriter($fs,(New-Object Text.UTF8Encoding($true)))
+      try{$esc.Write($conteudo); $esc.Flush()}finally{$esc.Dispose()}
+    }catch{if($fs){$fs.Dispose()}; throw}
+    $ti=Get-Item $tmp -Force -ErrorAction Stop
+    if($ti.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'o temporario virou um link'}
+    if(ExisteArquivo $arq){
+      if(-not $sobrescrever){throw 'o arquivo de destino ja existe'}
+      $fi2=Get-Item $arq -Force -ErrorAction Stop
+      if($fi2.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'o arquivo de destino e um link: nao gravo atraves dele'}
+      [IO.File]::Replace($tmp,$arq,$null)
+    }else{
+      [IO.File]::Move($tmp,$arq)
+    }
+  }finally{
+    if(ExisteArquivo $tmp){
+      $ti=Get-Item $tmp -Force -ErrorAction SilentlyContinue
+      if($ti -and -not($ti.Attributes -band [IO.FileAttributes]::ReparsePoint)){Remove-Item $tmp -Force -ErrorAction SilentlyContinue}
+    }
+  }
+}
+# --- Backup dos valores originais tocados (blocos 2 a 8) ---
+# Antes de mexer em cada valor, o original e gravado em
+# %APPDATA%\winposchet\backup-blocos.json (so a primeira vez: rodar de
+# novo nao sobrescreve o original). Se o backup nao gravar, o valor nao
+# e alterado: quem chama registra Falha e nao aplica. Ao carregar, o
+# arquivo inteiro e validado com o mesmo criterio duro do Desfazer
+# (lista do que os blocos podem tocar, tipos, Chave batendo com o
+# conteudo, sem duplicado de Chave nem de conteudo); qualquer item
+# invalido aborta o bloco antes de mexer em qualquer coisa.
+$script:bkArq=Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'winposchet\backup-blocos.json'
+$script:bkItens=@(); $script:bkChaves=@{}; $script:bkConteudos=@{}
+$script:regPermitidos=@{}
+foreach($par in ('hkcu:\control panel\desktop|menushowdelay;hkcu:\control panel\keyboard|initialkeyboardindicators;hkcu:\control panel\keyboard|keyboarddelay;hkcu:\control panel\keyboard|keyboardspeed;hkcu:\control panel\mouse|mousesensitivity;hkcu:\control panel\mouse|mousespeed;hkcu:\control panel\mouse|mousethreshold1;hkcu:\control panel\mouse|mousethreshold2;hkcu:\software\classes\clsid\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\inprocserver32|(default);hkcu:\software\microsoft\clipboard|cloudclipboardautomaticupload;hkcu:\software\microsoft\clipboard|enablecloudclipboard;hkcu:\software\microsoft\clipboard|enableclipboardhistory;hkcu:\software\microsoft\gamebar|allowautogamemode;hkcu:\software\microsoft\gamebar|autogamemodeenabled;hkcu:\software\microsoft\inputpersonalization|restrictimplicitinkcollection;hkcu:\software\microsoft\inputpersonalization|restrictimplicittextcollection;hkcu:\software\microsoft\windows\currentversion\advertisinginfo|enabled;hkcu:\software\microsoft\windows\currentversion\contentdeliverymanager|softlandingenabled;hkcu:\software\microsoft\windows\currentversion\contentdeliverymanager|subscribedcontent-338387enabled;hkcu:\software\microsoft\windows\currentversion\contentdeliverymanager|subscribedcontent-338388enabled;hkcu:\software\microsoft\windows\currentversion\contentdeliverymanager|subscribedcontent-338389enabled;hkcu:\software\microsoft\windows\currentversion\contentdeliverymanager|subscribedcontent-353694enabled;hkcu:\software\microsoft\windows\currentversion\contentdeliverymanager|subscribedcontent-353696enabled;hkcu:\software\microsoft\windows\currentversion\contentdeliverymanager|systempanesuggestionsenabled;hkcu:\software\microsoft\windows\currentversion\explorer|showfrequent;hkcu:\software\microsoft\windows\currentversion\explorer|showrecent;hkcu:\software\microsoft\windows\currentversion\explorer\advanced|hidefileext;hkcu:\software\microsoft\windows\currentversion\explorer\advanced|launchto;hkcu:\software\microsoft\windows\currentversion\explorer\advanced|showcopilotbutton;hkcu:\software\microsoft\windows\currentversion\explorer\advanced|showtaskviewbutton;hkcu:\software\microsoft\windows\currentversion\explorer\advanced|start_trackprogs;hkcu:\software\microsoft\windows\currentversion\explorer\advanced|taskbarendtask;hkcu:\software\microsoft\windows\currentversion\explorer\serialize|startupdelayinmsec;hkcu:\software\microsoft\windows\currentversion\notifications\settings|noc_global_setting_allow_toasts_above_lock;hkcu:\software\microsoft\windows\currentversion\privacy|tailoredexperienceswithdiagnosticsdataenabled;hkcu:\software\microsoft\windows\currentversion\search|bingsearchenabled;hkcu:\software\microsoft\windows\currentversion\search|searchboxtaskbarmode;hkcu:\software\microsoft\windows\currentversion\themes\personalize|enabletransparency;hkcu:\system\gameconfigstore|gamedvr_enabled;hklm:\software\microsoft\windows nt\currentversion\multimedia\systemprofile|networkthrottlingindex;hklm:\software\microsoft\windows nt\currentversion\multimedia\systemprofile|systemresponsiveness;hklm:\software\policies\microsoft\edge|edgeshoppingassistantenabled;hklm:\software\policies\microsoft\edge|hidefirstrunexperience;hklm:\software\policies\microsoft\edge|hubssidebarenabled;hklm:\software\policies\microsoft\edge|personalizationreportingenabled;hklm:\software\policies\microsoft\edge|showrecommendationsenabled;hklm:\software\policies\microsoft\edge|sleepingtabsenabled;hklm:\software\policies\microsoft\edge|sleepingtabstimeout;hklm:\software\policies\microsoft\windows\deliveryoptimization|dodownloadmode;hklm:\software\policies\microsoft\windows\gamedvr|allowgamedvr;hklm:\system\currentcontrolset\control\filesystem|longpathsenabled;hklm:\system\currentcontrolset\control\graphicsdrivers|hwschmode' -split ';')){ $script:regPermitidos[$par]=$true }
+function RegistroPermitido($caminho,$nome){
+  if($script:regPermitidos.ContainsKey("$caminho|$nome".ToLowerInvariant())){return $true}
+  $guid='[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+  if($nome -in 'TcpAckFrequency','TCPNoDelay' -and
+     $caminho -match "^HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\\{$guid\}$"){return $true}
+  if($nome -eq 'PnPCapabilities' -and
+     $caminho -match '^HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Class\\\{36fc9e60-c465-11cf-8056-444553540000\}\\\d{4}$'){return $true}
+  # PowerSchemes: so os pares subgrupo/ajuste que os blocos usam
+  # (USB, PCI Express, Wi-Fi, core parking). O GUID do plano pode
+  # ser qualquer plano ativo, mas ajuste fora da lista nao entra.
+  if($nome -in 'ACSettingIndex','DCSettingIndex' -and
+     $caminho -match "^HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Power\\User\\PowerSchemes\\$guid\\($guid)\\($guid)$" -and
+     "$($Matches[1])|$($Matches[2])".ToLowerInvariant() -in @(
+       '2a737441-1930-4402-8d77-b2bebba308a3|48e6b7a6-50f5-4782-a5d4-53bb8f07e226',
+       'ee12f906-d277-404b-b6da-e5fa1a576df5|ee446679-9670-4f37-a904-25a47f60e96f',
+       '19cbb8fa-5279-450e-9fac-8a3d5fedd0c1|12bbebe6-58d6-4636-9177-51f6469d0960',
+       '54533251-82be-4824-96c1-47b60b740e00|ea062031-0e34-4ff1-9b6d-eb1059334028')){return $true}
+  return $false
+}
+
+function AdaptadorNomeValido($nome){
+  # Sem curingas (* ? [ ]): -Name/-InterfaceAlias tratam o nome como
+  # padrao e um adaptador chamado "Wi*" casaria com varios.
+  return ($nome -is [string] -and $nome.Length -ge 1 -and $nome.Length -le 128 -and
+          $nome -eq $nome.Trim() -and $nome -notmatch '["'';|*?\[\]]' -and
+          $nome -notmatch '[\x00-\x1F\x7F]')
+}
+function ServidoresDnsValidos($texto,$v6){
+  if($texto -isnot [string]){return $false}
+  if($texto.Trim() -eq ''){return $true}
+  $partes=@($texto.Split(','))
+  if($partes.Count -gt 4){return $false}
+  $vistos=@{}
+  foreach($parte in $partes){
+    $p=$parte.Trim()
+    if($vistos.ContainsKey($p.ToLowerInvariant())){return $false}
+    $vistos[$p.ToLowerInvariant()]=$true
+    if($v6){
+      $ip=$null
+      if($p.Contains('%') -or -not $p.Contains(':') -or
+         -not [Net.IPAddress]::TryParse($p,[ref]$ip) -or
+         $ip.AddressFamily -ne [Net.Sockets.AddressFamily]::InterNetworkV6){return $false}
+    } else {
+      $octetos=@($p.Split('.'))
+      if($octetos.Count -ne 4){return $false}
+      foreach($octeto in $octetos){
+        if($octeto -notmatch '^\d{1,3}$'){return $false}
+        if($octeto.Length -gt 1 -and $octeto.StartsWith('0')){return $false}
+        if([int]$octeto -gt 255){return $false}
+      }
+    }
+  }
+  return $true
+}
+function CamposBackupOk($props,$obrigatorios,$opcionais){
+  foreach($req in $obrigatorios){if($props -notcontains $req){return $false}}
+  foreach($campo in $props){if($campo -notin $obrigatorios -and $campo -notin $opcionais){return $false}}
+  return $true
+}
+function ChaveConteudoBk($i){
+  switch($i.Tipo){
+    'Registro'{return "registro|$($i.Caminho)|$($i.Nome)".ToLowerInvariant()}
+    'Servico'{return "servico|$($i.Nome)".ToLowerInvariant()}
+    'Tarefa'{return "tarefa|$($i.Caminho)".ToLowerInvariant()}
+    'PlanoEnergia'{return 'planoenergia'}
+    'AdaptadorProp'{return "adaptadorprop|$($i.Adaptador)|$($i.Keyword)".ToLowerInvariant()}
+    'Dns'{return "dns|$($i.Adaptador)".ToLowerInvariant()}
+    'Nota'{return "nota|$($i.Chave)".ToLowerInvariant()}
+    'AdaptadorEnergia'{return "adaptadorenergia|$($i.Adaptador)".ToLowerInvariant()}
+    'TcpGlobal'{return "tcpglobal|$($i.Chave)".ToLowerInvariant()}
+    default{return ([string]$i.Tipo).ToLowerInvariant()}
+  }
+}
+# Validacao dura de um item do backup-blocos.json: a mesma que o
+# Desfazer faz antes de restaurar. Item fora da lista do que os blocos
+# 2 a 8 tocam, campo a mais/a menos, tipo errado ou Chave que nao bate
+# com o conteudo reprova o arquivo inteiro.
+# $legado=$true so ao CARREGAR backup antigo: item RemoteRegistry
+# gravado por versao anterior e tolerado na leitura (para nao travar
+# o arquivo inteiro), mas nunca e gravado de novo nem restaurado.
+function ValidarItemBk($i,$legado=$false){
+  if($null -eq $i -or $i -is [string] -or $i -is [ValueType] -or $i -is [array]){return 'item nao e um objeto'}
+  $props=@($i.PSObject.Properties.Name)
+  if($props -notcontains 'Chave' -or $props -notcontains 'Tipo'){return 'item sem Chave/Tipo'}
+  if($i.Chave -isnot [string] -or $i.Chave.Length -lt 1 -or $i.Chave.Length -gt 512 -or
+     $i.Chave -match '[\x00-\x1F\x7F]'){return 'Chave invalida'}
+  if($i.Tipo -isnot [string]){return 'Tipo invalido'}
+  $chaveEsperada=$null
+  switch($i.Tipo){
+    'Registro'{
+      if(-not(CamposBackupOk $props @('Chave','Tipo','Caminho','Nome','Existia','ValorAnterior','TipoValor') @('ChaveExistia'))){return 'Registro com campos errados'}
+      if($i.Caminho -isnot [string] -or $i.Nome -isnot [string] -or $i.Nome.Length -lt 1 -or $i.Nome.Length -gt 255){return 'Registro sem Caminho/Nome'}
+      if(-not(RegistroPermitido $i.Caminho $i.Nome)){return "Registro fora da lista permitida: $($i.Caminho)\$($i.Nome)"}
+      if($i.Existia -isnot [bool]){return "Existia nao e true/false em $($i.Caminho)\$($i.Nome)"}
+      if(($props -contains 'ChaveExistia') -and $i.ChaveExistia -isnot [bool]){return "ChaveExistia nao e true/false em $($i.Caminho)\$($i.Nome)"}
+      if($i.TipoValor -notin 'DWord','String','ExpandString','MultiString','QWord','Binary'){return "TipoValor invalido em $($i.Caminho)\$($i.Nome)"}
+      if(-not $i.Existia -and $i.TipoValor -ne 'DWord'){return "TipoValor sem Existia em $($i.Caminho)\$($i.Nome)"}
+      $v=$i.ValorAnterior
+      if(-not $i.Existia){
+        if($null -ne $v){return "ValorAnterior presente com Existia=false em $($i.Caminho)\$($i.Nome)"}
+      } else {
+        switch($i.TipoValor){
+          'DWord'{ if(($v -isnot [int] -and $v -isnot [long]) -or [long]$v -lt -2147483648 -or [long]$v -gt 4294967295){return "ValorAnterior DWord invalido em $($i.Caminho)\$($i.Nome)"} }
+          'QWord'{ if($v -isnot [int] -and $v -isnot [long]){return "ValorAnterior QWord invalido em $($i.Caminho)\$($i.Nome)"} }
+          {$_ -in 'String','ExpandString'}{ if($v -isnot [string] -or $v.Length -gt 1024 -or $v -match '[\x00-\x1F\x7F]'){return "ValorAnterior texto invalido em $($i.Caminho)\$($i.Nome)"} }
+          'MultiString'{ if($v -isnot [array] -or @($v).Count -gt 32){return "ValorAnterior MultiString invalido em $($i.Caminho)\$($i.Nome)"}; foreach($linha in @($v)){if($linha -isnot [string] -or $linha.Length -gt 1024 -or $linha -match '[\x00-\x1F\x7F]'){return "ValorAnterior MultiString invalido em $($i.Caminho)\$($i.Nome)"}} }
+          'Binary'{ if($v -isnot [array] -or @($v).Count -gt 1024){return "ValorAnterior Binary invalido em $($i.Caminho)\$($i.Nome)"}; foreach($b in @($v)){if(($b -isnot [int] -and $b -isnot [long] -and $b -isnot [byte]) -or [long]$b -lt 0 -or [long]$b -gt 255){return "ValorAnterior Binary invalido em $($i.Caminho)\$($i.Nome)"}} }
+        }
+      }
+      if($i.Existia -and $i.TipoValor -eq 'DWord'){
+        # Faixas plausiveis: backup plantado nao volta valor absurdo
+        # nem politica sensivel fora do que o Windows aceita.
+        $maxPlausivel=$null
+        if($i.Nome -in 'EdgeShoppingAssistantEnabled','ShowRecommendationsEnabled','HubsSidebarEnabled','PersonalizationReportingEnabled','HideFirstRunExperience','SleepingTabsEnabled','AllowGameDVR','LongPathsEnabled','EnableClipboardHistory','CloudClipboardAutomaticUpload','EnableCloudClipboard','GameDVR_Enabled','AllowAutoGameMode','AutoGameModeEnabled','HideFileExt','TaskbarEndTask','BingSearchEnabled','ShowRecent','ShowFrequent','ShowCopilotButton','ShowTaskViewButton','Start_TrackProgs','SoftLandingEnabled','SystemPaneSuggestionsEnabled','RestrictImplicitInkCollection','RestrictImplicitTextCollection','TailoredExperiencesWithDiagnosticsDataEnabled','EnableTransparency','NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK','TCPNoDelay'){$maxPlausivel=1}
+        elseif($i.Nome -like 'SubscribedContent-*Enabled'){$maxPlausivel=1}
+        elseif($i.Nome -eq 'LaunchTo'){$maxPlausivel=4}
+        elseif($i.Nome -in 'SearchboxTaskbarMode','HwSchMode'){$maxPlausivel=2}
+        elseif($i.Nome -eq 'SystemResponsiveness'){$maxPlausivel=100}
+        elseif($i.Nome -eq 'SleepingTabsTimeout'){$maxPlausivel=10080}
+        elseif($i.Nome -eq 'DODownloadMode'){$maxPlausivel=100}
+        elseif($i.Nome -eq 'StartupDelayInMSec'){$maxPlausivel=600000}
+        elseif($i.Nome -eq 'PnPCapabilities' -or $i.Nome -eq 'TcpAckFrequency'){$maxPlausivel=255}
+        elseif($i.Nome -in 'ACSettingIndex','DCSettingIndex'){
+          $maxPlausivel=if($i.Caminho -match 'ea062031-0e34-4ff1-9b6d-eb1059334028'){100}else{3}
+        }
+        if($i.Nome -eq 'NetworkThrottlingIndex'){
+          if([long]$v -notin @(-1,4294967295) -and ([long]$v -lt 0 -or [long]$v -gt 1000)){return "ValorAnterior fora da faixa plausivel em $($i.Caminho)\$($i.Nome)"}
+        } elseif($null -ne $maxPlausivel -and ([long]$v -lt 0 -or [long]$v -gt $maxPlausivel)){
+          return "ValorAnterior fora da faixa plausivel (0 a $maxPlausivel) em $($i.Caminho)\$($i.Nome)"
+        }
+      }
+      if($i.Caminho -match '\\InprocServer32$' -and $i.Existia){
+        # InprocServer32 e caminho de DLL que o Explorer carrega:
+        # so vazio (menu classico) ou a DLL conhecida do sistema.
+        # Qualquer outro caminho no backup e plantio de DLL.
+        if($i.TipoValor -notin 'String','ExpandString' -or
+           ($v -ne '' -and $v -notmatch '^(%SystemRoot%|%windir%|[A-Za-z]:\\Windows)\\System32\\Windows\.UI\.FileExplorer\.dll$')){
+          return "InprocServer32 com DLL nao conhecida do sistema: $v"
+        }
+      }
+      $chaveEsperada="reg|$($i.Caminho)|$($i.Nome)"
+    }
+    'Servico'{
+      if(-not(CamposBackupOk $props @('Chave','Tipo','Nome','StartType','Status') @('DelayedAutostart','Dependentes'))){return 'Servico com campos errados'}
+      # RemoteRegistry fora da lista: backup plantado nao pode
+      # religar o registro remoto. Item antigo dele so passa na
+      # leitura legada e e tratado como sem volta no Desfazer.
+      if($i.Nome -eq 'RemoteRegistry' -and -not $legado){return 'Servico RemoteRegistry nao e aceito no backup (nunca restaurado/religado)'}
+      if($i.Nome -notin 'DiagTrack','dmwappushservice','SysMain','MapsBroker','Fax','RetailDemo' -and -not($legado -and $i.Nome -eq 'RemoteRegistry')){return "Servico fora da lista permitida: $($i.Nome)"}
+      if($i.StartType -notin 'Boot','System','Automatic','AutomaticDelayedStart','Manual','Disabled'){return "StartType invalido em $($i.Nome)"}
+      if($i.Status -notin 'Running','Stopped','Paused','StartPending','StopPending','ContinuePending','PausePending'){return "Status invalido em $($i.Nome)"}
+      if(($props -contains 'DelayedAutostart') -and $null -ne $i.DelayedAutostart -and $i.DelayedAutostart -isnot [bool]){return "DelayedAutostart nao e true/false em $($i.Nome)"}
+      if(($props -contains 'Dependentes') -and $null -ne $i.Dependentes){
+        if($i.Dependentes -isnot [array] -or @($i.Dependentes).Count -gt 16){return "Dependentes invalido em $($i.Nome)"}
+        foreach($depBk in @($i.Dependentes)){
+          if($depBk -notin 'DiagTrack','dmwappushservice','SysMain','MapsBroker','Fax','RetailDemo'){return "Dependente fora da lista permitida: $depBk"}
+        }
+      }
+      $chaveEsperada="servico|$($i.Nome)"
+    }
+    'Tarefa'{
+      if(-not(CamposBackupOk $props @('Chave','Tipo','Caminho','Estado') @())){return 'Tarefa com campos errados'}
+      if($i.Caminho -notin '\Microsoft\Windows\Customer Experience Improvement Program\Consolidator','\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip','\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser','\Microsoft\Windows\Application Experience\ProgramDataUpdater','\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticDataCollector'){return "Tarefa fora da lista permitida: $($i.Caminho)"}
+      if($i.Estado -notin 'Ready','Disabled','Running','Queued','Unknown'){return "Estado invalido em $($i.Caminho)"}
+      $chaveEsperada="tarefa|$($i.Caminho)"
+    }
+    'PlanoEnergia'{
+      if(-not(CamposBackupOk $props @('Chave','Tipo','Guid') @())){return 'PlanoEnergia com campos errados'}
+      if($i.Guid -isnot [string] -or $i.Guid -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'){return 'Guid do plano de energia invalido'}
+      $chaveEsperada='energia-plano'
+    }
+    'AdaptadorProp'{
+      if(-not(CamposBackupOk $props @('Chave','Tipo','Adaptador','Keyword','Existia','ValorAnterior') @('InterfaceGuid'))){return 'AdaptadorProp com campos errados'}
+      if(-not(AdaptadorNomeValido $i.Adaptador)){return 'Adaptador invalido'}
+      if(($props -contains 'InterfaceGuid') -and $null -ne $i.InterfaceGuid -and
+         ($i.InterfaceGuid -isnot [string] -or $i.InterfaceGuid -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')){return 'InterfaceGuid invalido'}
+      if($i.Keyword -notin '*PacketCoalescing','RoamAggressiveness','PreferredBandType','*PreferredBand','*MIMOPowerSaveMode','*InterruptModeration','*LsoV2IPv4','*LsoV2IPv6'){return "Keyword fora da lista permitida: $($i.Keyword)"}
+      if($i.Existia -isnot [bool]){return "Existia nao e true/false em $($i.Keyword)"}
+      if($i.Existia -and ($i.ValorAnterior -isnot [string] -or $i.ValorAnterior.Length -gt 64 -or $i.ValorAnterior -notmatch '^\d+(,\d+)*$')){return "ValorAnterior invalido em $($i.Keyword)"}
+      if($i.Existia){foreach($parte in $i.ValorAnterior.Split(',')){if([long]$parte -gt 1000000){return "ValorAnterior fora do plausivel em $($i.Keyword)"}}}
+      if(-not $i.Existia -and $null -ne $i.ValorAnterior){return "ValorAnterior presente com Existia=false em $($i.Keyword)"}
+      $chaveEsperada="adaptador|$($i.Adaptador)|$($i.Keyword)"
+    }
+    'Dns'{
+      if(-not(CamposBackupOk $props @('Chave','Tipo','Adaptador','Servidores') @('ServidoresV6','InterfaceGuid'))){return 'Dns com campos errados'}
+      if(-not(AdaptadorNomeValido $i.Adaptador)){return 'Adaptador invalido'}
+      if(($props -contains 'InterfaceGuid') -and $null -ne $i.InterfaceGuid -and
+         ($i.InterfaceGuid -isnot [string] -or $i.InterfaceGuid -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')){return 'InterfaceGuid invalido'}
+      if(-not(ServidoresDnsValidos $i.Servidores $false)){return "Servidores DNS IPv4 invalidos para $($i.Adaptador)"}
+      if($props -contains 'ServidoresV6' -and -not(ServidoresDnsValidos $i.ServidoresV6 $true)){return "Servidores DNS IPv6 invalidos para $($i.Adaptador)"}
+      $chaveEsperada="dns|$($i.Adaptador)"
+    }
+    {$_ -in 'MmAgent','Pagefile'}{
+      if(-not(CamposBackupOk $props @('Chave','Tipo','ValorAnterior') @())){return "$($i.Tipo) com campos errados"}
+      if($i.ValorAnterior -isnot [bool]){return "ValorAnterior nao e true/false em $($i.Tipo)"}
+      $chaveEsperada=if($i.Tipo -eq 'MmAgent'){'mmagent-compressao'}else{'pagefile-automatico'}
+    }
+    'ReservedStorage'{
+      if(-not(CamposBackupOk $props @('Chave','Tipo','ValorAnterior') @())){return 'ReservedStorage com campos errados'}
+      if($i.ValorAnterior -notin 'Enabled','Disabled'){return 'ValorAnterior invalido em ReservedStorage'}
+      $chaveEsperada='reserved-storage'
+    }
+    'Nota'{
+      if(-not(CamposBackupOk $props @('Chave','Tipo','Texto') @())){return 'Nota com campos errados'}
+      if($i.Chave -notin 'nota|energia-adaptador','nota|tcp-global-bloco5','nota|tcp-global-bloco6','nota|cache-shader-bloco8','nota|plano-alto-desempenho'){return "Nota fora da lista permitida: $($i.Chave)"}
+      if($i.Texto -isnot [string] -or $i.Texto.Length -lt 1 -or $i.Texto.Length -gt 2000 -or $i.Texto -match '[\x00-\x1F\x7F]'){return 'Nota invalida'}
+      $chaveEsperada=$i.Chave
+    }
+    'AdaptadorEnergia'{
+      if(-not(CamposBackupOk $props @('Chave','Tipo','Adaptador','InterfaceGuid','WakeOnMagicPacket','WakeOnPattern','DeviceSleepOnDisconnect','AllowComputerToTurnOffDevice') @('SelectiveSuspend'))){return 'AdaptadorEnergia com campos errados'}
+      if(-not(AdaptadorNomeValido $i.Adaptador)){return 'Adaptador invalido'}
+      if($i.InterfaceGuid -isnot [string] -or $i.InterfaceGuid -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'){return 'InterfaceGuid invalido'}
+      foreach($campoEnergia in 'WakeOnMagicPacket','WakeOnPattern','DeviceSleepOnDisconnect','SelectiveSuspend'){
+        if(($props -contains $campoEnergia) -and $null -ne $i.$campoEnergia -and $i.$campoEnergia -notin 'Enabled','Disabled'){return "$campoEnergia invalido em AdaptadorEnergia"}
+      }
+      if($null -ne $i.AllowComputerToTurnOffDevice -and $i.AllowComputerToTurnOffDevice -isnot [bool]){return 'AllowComputerToTurnOffDevice invalido'}
+      $chaveEsperada="adaptador-energia|$($i.Adaptador)"
+    }
+    'TcpGlobal'{
+      if(-not(CamposBackupOk $props @('Chave','Tipo','AutoTuning','Rss','Ecn','Timestamps') @())){return 'TcpGlobal com campos errados'}
+      if($i.Chave -notin 'tcp-global-bloco5','tcp-global-bloco6'){return "TcpGlobal fora da lista permitida: $($i.Chave)"}
+      if($null -ne $i.AutoTuning -and $i.AutoTuning -notin 'disabled','highlyrestricted','restricted','normal','experimental'){return 'AutoTuning invalido'}
+      foreach($campoTcp in 'Rss','Ecn','Timestamps'){
+        if($null -ne $i.$campoTcp -and $i.$campoTcp -notin 'enabled','disabled'){return "$campoTcp invalido em TcpGlobal"}
+      }
+      if($i.Chave -eq 'tcp-global-bloco5' -and ($null -eq $i.AutoTuning -or $null -eq $i.Rss -or $null -ne $i.Ecn -or $null -ne $i.Timestamps)){return 'TcpGlobal bloco5 com campos errados'}
+      if($i.Chave -eq 'tcp-global-bloco6' -and ($null -eq $i.Ecn -or $null -eq $i.Timestamps -or $null -ne $i.AutoTuning -or $null -ne $i.Rss)){return 'TcpGlobal bloco6 com campos errados'}
+      $chaveEsperada=$i.Chave
+    }
+    default{ return "Tipo desconhecido: $($i.Tipo)" }
+  }
+  if($i.Chave.ToLowerInvariant() -ne $chaveEsperada.ToLowerInvariant()){return "Chave nao bate com o conteudo: $($i.Chave)"}
+  return $null
+}
+
+function BkSalvar{
+  GravarAtomico $script:bkArq (ConvertTo-Json -InputObject @($script:bkItens) -Depth 6) $true
+}
+function BkCarregar{
+  try{if(-not(ExisteArquivo $script:bkArq)){return}}
+  catch{
+    Write-Host "ERRO: nao consegui conferir o backup dos blocos ($script:bkArq): $($_.Exception.Message). Nada foi aplicado." -ForegroundColor Red
+    exit 1
+  }
+  try{
+    $parsed=LerJsonSeguro $script:bkArq
+    if($parsed -isnot [array]){throw 'a raiz nao e uma lista'}
+    $itens=@($parsed)
+    if($itens.Count -eq 0){throw 'lista vazia'}
+    if($itens.Count -gt 500){throw 'itens demais'}
+    foreach($i in $itens){
+      $erroItem=ValidarItemBk $i $true
+      if($erroItem){throw $erroItem}
+      $chave=$i.Chave.ToLowerInvariant()
+      if($script:bkChaves.ContainsKey($chave)){throw "item duplicado: $($i.Chave)"}
+      $conteudo=ChaveConteudoBk $i
+      if($script:bkConteudos.ContainsKey($conteudo)){throw "conteudo duplicado no backup: $conteudo"}
+      $script:bkChaves[$chave]=$true; $script:bkConteudos[$conteudo]=$true; $script:bkItens+=$i
+    }
+  }catch{
+    Write-Host "ERRO: o backup dos blocos ($script:bkArq) esta invalido ($($_.Exception.Message)). Nada foi aplicado, para nao perder os valores originais. Corrija ou renomeie o arquivo e tente de novo." -ForegroundColor Red
+    exit 1
+  }
+}
+function BkAdicionar($item){
+  $erroItem=ValidarItemBk $item
+  if($erroItem){throw "backup invalido, valor nao alterado: $erroItem"}
+  $chave=$item.Chave.ToLowerInvariant()
+  $conteudo=ChaveConteudoBk $item
+  if($script:bkChaves.ContainsKey($chave) -or $script:bkConteudos.ContainsKey($conteudo)){return}
+  $script:bkChaves[$chave]=$true; $script:bkConteudos[$conteudo]=$true; $script:bkItens+=$item
+  try{BkSalvar}catch{
+    $script:bkItens=@($script:bkItens|Where-Object{$_.Chave -ne $item.Chave})
+    $script:bkChaves.Remove($chave); $script:bkConteudos.Remove($conteudo)
+    throw "nao consegui gravar o backup ($($_.Exception.Message)); valor nao alterado"
+  }
+}
+function BkReg($p,$n){
+  $chave="reg|$p|$n".ToLowerInvariant()
+  if($script:bkChaves.ContainsKey($chave)){return}
+  $existia=$false; $valor=$null; $tipo='DWord'; $chaveReg=$null
+  # Leitura que falha NAO vira "nao existia" (isso apagaria o valor
+  # real no Desfazer): so a ausencia da chave conta como nao existia.
+  try{$chaveReg=Get-Item $p -ErrorAction Stop}
+  catch [System.Management.Automation.ItemNotFoundException]{$chaveReg=$null}
+  if($chaveReg){
+    $nomeKind=if($n -eq '(Default)'){''}else{$n}
+    if($chaveReg.GetValueNames() -contains $nomeKind){
+      $existia=$true
+      $tipo=$chaveReg.GetValueKind($nomeKind).ToString()
+      # ExpandString sem expandir: o %VAR% original fica preservado.
+      $valor=$chaveReg.GetValue($nomeKind,$null,[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+    }
+  }
+  if($valor -is [byte[]]){$valor=@($valor)}
+  BkAdicionar ([pscustomobject]@{Chave=$chave;Tipo='Registro';Caminho=$p;Nome=$n;Existia=$existia;ValorAnterior=$valor;TipoValor=$tipo;ChaveExistia=[bool]$chaveReg})
+}
+function RegStr($p,$n,$v){
+  if(RecusarHkcuOutraConta $p){return}
+  try{
+    BkReg $p $n
+    if(-not(Test-Path $p)){New-Item $p -Force -ErrorAction Stop|Out-Null}
+    New-ItemProperty $p -Name $n -Value $v -PropertyType String -Force -ErrorAction Stop|Out-Null
+    $chaveReg=Get-Item $p -ErrorAction Stop
+    $nomeKind=if($n -eq '(Default)'){''}else{$n}
+    $lido=$chaveReg.GetValue($nomeKind,$null,[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+    if($chaveReg.GetValueKind($nomeKind).ToString() -ne 'String' -or $lido -cne $v){Falha "$p\$n nao ficou $v (String)"}
+  }catch{Falha "$p\$n : $($_.Exception.Message)"}
+}
+function BkServico($nome){
+  $chave="servico|$nome".ToLowerInvariant()
+  if($script:bkChaves.ContainsKey($chave)){return}
+  $svc=Get-Service $nome -ErrorAction SilentlyContinue
+  if(-not $svc){throw "servico $nome nao encontrado para o backup; nao alterado"}
+  # DelayedAutostart mora no registro; StartType sozinho perde isso.
+  $delayed=[string]$svc.StartType -eq 'AutomaticDelayedStart'
+  try{
+    $chaveSvc=Get-Item "HKLM:\SYSTEM\CurrentControlSet\Services\$nome" -ErrorAction Stop
+    if($chaveSvc.GetValueNames() -contains 'DelayedAutostart'){
+      $delayed=[int]$chaveSvc.GetValue('DelayedAutostart') -ne 0
+    }
+  }catch{}
+  # Dependentes rodando: parar o servico para eles junto; registra
+  # os da lista restauravel para o Desfazer religar.
+  $dependentes=@(); $depFora=@()
+  foreach($dep in @($svc.DependentServices)){
+    if($dep.Status -ne 'Running'){continue}
+    if($dep.Name -in 'DiagTrack','dmwappushservice','SysMain','MapsBroker','Fax','RetailDemo'){$dependentes+=$dep.Name}
+    else{$depFora+=$dep.Name}
+  }
+  if($depFora.Count -gt 0){Aviso "servico $nome tem dependente(s) rodando fora da lista de restauracao ($($depFora -join ', ')): nao serao religados automaticamente pelo Desfazer"}
+  BkAdicionar ([pscustomobject]@{Chave=$chave;Tipo='Servico';Nome=$nome;StartType=[string]$svc.StartType;Status=[string]$svc.Status;DelayedAutostart=[bool]$delayed;Dependentes=@($dependentes)})
+}
+function PararServicoConferir($nome){
+  Stop-Service $nome -Force -ErrorAction SilentlyContinue
+  try{(Get-Service $nome -ErrorAction Stop).WaitForStatus('Stopped',[TimeSpan]::FromSeconds(10))}catch{}
+  $statusSvc=(Get-Service $nome -ErrorAction SilentlyContinue).Status
+  if($statusSvc -ne 'Stopped'){Aviso "servico $nome nao parou (ficou $statusSvc); so o tipo de inicializacao foi ajustado"}
+}
+function BkTarefa($caminhoTarefa){
+  $nomeT=($caminhoTarefa -split '\\')[-1]
+  $pastaT=$caminhoTarefa.Substring(0,$caminhoTarefa.Length-$nomeT.Length)
+  $chave="tarefa|$caminhoTarefa".ToLowerInvariant()
+  if($script:bkChaves.ContainsKey($chave)){return}
+  $t=Get-ScheduledTask -TaskName $nomeT -TaskPath $pastaT -ErrorAction SilentlyContinue
+  if(-not $t){throw "tarefa $caminhoTarefa nao encontrada para o backup; nao alterada"}
+  BkAdicionar ([pscustomobject]@{Chave=$chave;Tipo='Tarefa';Caminho=$caminhoTarefa;Estado=[string]$t.State})
+}
+function BkPlanoEnergia{
+  if($script:bkChaves.ContainsKey('energia-plano')){return}
+  $saida=(& $script:exePowercfg /getactivescheme) -join ' '
+  if($LASTEXITCODE -eq 0 -and $saida -match '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'){
+    BkAdicionar ([pscustomobject]@{Chave='energia-plano';Tipo='PlanoEnergia';Guid=$Matches[0].ToLowerInvariant()})
+  } else { throw 'nao consegui ler o plano de energia ativo para o backup; plano nao alterado' }
+}
+function EnergiaSet($sub,$ajuste,$valor,$nome){
+  $base=$null
+  try{
+    $saida=(& $script:exePowercfg /getactivescheme) -join ' '
+    if($LASTEXITCODE -eq 0 -and $saida -match '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'){
+      $base="HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\$($Matches[0])\$sub\$ajuste"
+      $null=& $script:exePowercfg /query scheme_current $sub $ajuste
+      if($LASTEXITCODE -ne 0){Aviso "$nome : ajuste de energia nao existe neste PC/plano; nao aplicado"; return}
+      BkReg $base 'ACSettingIndex'; BkReg $base 'DCSettingIndex'
+    } else { throw 'sem plano ativo lido para o backup' }
+  }catch{ Falha "$nome (backup): $($_.Exception.Message); nao aplicado"; return }
+  & $script:exePowercfg /setacvalueindex scheme_current $sub $ajuste $valor; ChecarNativo "powercfg AC $nome"
+  & $script:exePowercfg /setdcvalueindex scheme_current $sub $ajuste $valor; ChecarNativo "powercfg DC $nome"
+  & $script:exePowercfg /setactive scheme_current; ChecarNativo 'powercfg /setactive scheme_current'
+  try{
+    $conf=Get-ItemProperty $base -ErrorAction Stop
+    if($conf.ACSettingIndex -ne $valor -or $conf.DCSettingIndex -ne $valor){Falha "$nome nao conferiu no registro (AC=$($conf.ACSettingIndex) DC=$($conf.DCSettingIndex), esperado $valor)"}
+  }catch{Falha "conferir $nome : $($_.Exception.Message)"}
+}
+function BkAdaptadorProp($nome,$kw){
+  if(-not(AdaptadorNomeValido $nome)){throw "nome de adaptador invalido (curinga ou caractere proibido): $nome"}
+  $chave="adaptador|$nome|$kw".ToLowerInvariant()
+  $guidAtual=(Get-NetAdapter -Name $nome -ErrorAction Stop).InterfaceGuid.ToString().Trim('{}').ToLowerInvariant()
+  if($script:bkChaves.ContainsKey($chave)){
+    $existente=$script:bkItens|Where-Object{$_.Chave -eq $chave}|Select-Object -First 1
+    if($existente -and (@($existente.PSObject.Properties.Name) -contains 'InterfaceGuid') -and $existente.InterfaceGuid -and
+       $existente.InterfaceGuid.ToLowerInvariant() -ne $guidAtual){
+      throw "adaptador $nome mudou de InterfaceGuid desde o backup; propriedade nao aplicada"
+    }
+    return
+  }
+  # Lista tudo com Stop: erro de leitura nao vira "nao existia".
+  $prop=@(Get-NetAdapterAdvancedProperty -Name $nome -ErrorAction Stop | Where-Object{$_.RegistryKeyword -eq $kw}) | Select-Object -First 1
+  $existia=$null -ne $prop
+  $valor=if($existia){@($prop.RegistryValue) -join ','}else{$null}
+  BkAdicionar ([pscustomobject]@{Chave=$chave;Tipo='AdaptadorProp';Adaptador=$nome;Keyword=$kw;Existia=$existia;ValorAnterior=$valor;InterfaceGuid=$guidAtual})
+}
+function BkDns($nome){
+  if(-not(AdaptadorNomeValido $nome)){throw "nome de adaptador invalido (curinga ou caractere proibido): $nome"}
+  $chave="dns|$nome".ToLowerInvariant()
+  $guidDnsAtual=(Get-NetAdapter -Name $nome -ErrorAction Stop).InterfaceGuid.ToString().Trim('{}').ToLowerInvariant()
+  if($script:bkChaves.ContainsKey($chave)){
+    $existente=$script:bkItens|Where-Object{$_.Chave -eq $chave}|Select-Object -First 1
+    if($existente -and (@($existente.PSObject.Properties.Name) -contains 'InterfaceGuid') -and $existente.InterfaceGuid -and
+       $existente.InterfaceGuid.ToLowerInvariant() -ne $guidDnsAtual){
+      throw "adaptador $nome mudou de InterfaceGuid desde o backup; DNS nao aplicado"
+    }
+    return
+  }
+  # Guarda o DNS MANUAL (NameServer no registro) de IPv4 E IPv6:
+  # ServerAddresses mistura o que veio do DHCP, e voltar ao DHCP
+  # (ResetServerAddresses) apaga o manual dos dois. Vazio = DHCP.
+  # Leitura que falha nao vira "DHCP": so a ausencia da chave conta.
+  $guid=(Get-NetAdapter -Name $nome -ErrorAction Stop).InterfaceGuid.ToString().Trim('{}')
+  function LerNameServerBk($chaveRegDns){
+    $itemReg=$null
+    try{$itemReg=Get-Item $chaveRegDns -ErrorAction Stop}
+    catch [System.Management.Automation.ItemNotFoundException]{return ''}
+    if($itemReg.GetValueNames() -notcontains 'NameServer'){return ''}
+    return [string]$itemReg.GetValue('NameServer',$null,[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+  }
+  $atual=LerNameServerBk "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{$guid}"
+  $atualV6=LerNameServerBk "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters\Interfaces\{$guid}"
+  $atual=(@($atual -split '[, ]+' | Where-Object{$_}) -join ',')
+  $atualV6=(@($atualV6 -split '[, ]+' | Where-Object{$_}) -join ',')
+  BkAdicionar ([pscustomobject]@{Chave=$chave;Tipo='Dns';Adaptador=$nome;Servidores=$atual;ServidoresV6=$atualV6;InterfaceGuid=$guidDnsAtual})
+}
+# Le o netsh tcp global de forma estruturada (rotulos PT/EN/ES):
+# devolve AutoTuning/Rss/Ecn/Timestamps normalizados ou $null por
+# campo nao reconhecido, para backup restauravel sem nota solta.
+function LerTcpGlobal{
+  $saida=@(& $script:exeNetsh interface tcp show global)
+  if($LASTEXITCODE -ne 0){return $null}
+  $resultado=@{AutoTuning=$null;Rss=$null;Ecn=$null;Timestamps=$null}
+  foreach($linha in $saida){
+    if($linha -notmatch '^\s*([^:]+):\s*(.+?)\s*$'){continue}
+    $rotulo=$Matches[1]; $valorBruto=$Matches[2].ToLowerInvariant().Trim()
+    $valor=switch($valorBruto){
+      {$_ -in 'enabled','habilitado','ativado'}{'enabled'}
+      {$_ -in 'disabled','desabilitado','desativado','deshabilitado'}{'disabled'}
+      {$_ -eq 'normal'}{'normal'}
+      {$_ -in 'restricted','restrito','restringido'}{'restricted'}
+      {$_ -in 'highlyrestricted','altamente restrito','muy restringido'}{'highlyrestricted'}
+      {$_ -eq 'experimental'}{'experimental'}
+      default{$null}
+    }
+    if($null -eq $valor){continue}
+    if($rotulo -match 'Auto-Tuning|Autoajuste|ajuste autom'){$resultado.AutoTuning=$valor}
+    elseif($rotulo -match 'Receive-Side Scaling|Dimensionamento|Escalado|RSS'){$resultado.Rss=$valor}
+    elseif($rotulo -match 'ECN'){$resultado.Ecn=$valor}
+    elseif($rotulo -match 'RFC 1323|Timestamps|Carimbos|Marcas de tiempo|Sellos de tiempo'){$resultado.Timestamps=$valor}
+  }
+  return $resultado
+}
+function BkRemoverItem($chave){
+  $chaveLower=$chave.ToLowerInvariant()
+  $item=$script:bkItens|Where-Object{$_.Chave.ToLowerInvariant() -eq $chaveLower}|Select-Object -First 1
+  if(-not $item){return}
+  $itensAntes=@($script:bkItens)
+  $script:bkItens=@($script:bkItens|Where-Object{$_.Chave.ToLowerInvariant() -ne $chaveLower})
+  try{BkSalvar}catch{$script:bkItens=$itensAntes; throw}
+  $script:bkChaves.Remove($chaveLower)
+  $script:bkConteudos.Remove((ChaveConteudoBk $item))
+}
+# Nota sem volta: atualiza o texto a cada aplicacao em vez de manter
+# a nota velha da primeira vez.
+function BkNotaAtualizar($chave,$texto){
+  $chaveNota="nota|$chave".ToLowerInvariant()
+  $item=$script:bkItens|Where-Object{$_.Chave.ToLowerInvariant() -eq $chaveNota}|Select-Object -First 1
+  if(-not $item){BkNota $chave $texto; return}
+  $erroItem=ValidarItemBk ([pscustomobject]@{Chave=$item.Chave;Tipo='Nota';Texto=$texto})
+  if($erroItem){throw "nota invalida: $erroItem"}
+  $textoAntes=$item.Texto; $item.Texto=$texto
+  try{BkSalvar}catch{$item.Texto=$textoAntes; throw "nao consegui atualizar a nota ($($_.Exception.Message))"}
+}
+function BkNota($chave,$texto){
+  # Sem engolir o erro: quem chama decide nao aplicar sem a nota.
+  BkAdicionar ([pscustomobject]@{Chave="nota|$chave";Tipo='Nota';Texto=$texto})
+}
+function BkSimples($chave,$tipo,$valor){
+  BkAdicionar ([pscustomobject]@{Chave=$chave;Tipo=$tipo;ValorAnterior=$valor})
+}
+BkCarregar
+# Jogos: Modo de Jogo ligado, gravacao em segundo plano desligada, GPU scheduling
 Reg 'HKCU:\Software\Microsoft\GameBar' 'AutoGameModeEnabled' 1
 Reg 'HKCU:\Software\Microsoft\GameBar' 'AllowAutoGameMode' 1
 Reg 'HKCU:\System\GameConfigStore' 'GameDVR_Enabled' 0
 Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\GameDVR' 'AllowGameDVR' 0
 Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' 'HwSchMode' 2
-# Mouse without acceleration (consistent aim)
-Set-ItemProperty 'HKCU:\Control Panel\Mouse' -Name MouseSpeed -Value '0'; if(-not $?){Falha 'did not write HKCU:\Control Panel\Mouse\MouseSpeed'}
-Set-ItemProperty 'HKCU:\Control Panel\Mouse' -Name MouseThreshold1 -Value '0'; if(-not $?){Falha 'did not write HKCU:\Control Panel\Mouse\MouseThreshold1'}
-Set-ItemProperty 'HKCU:\Control Panel\Mouse' -Name MouseThreshold2 -Value '0'; if(-not $?){Falha 'did not write HKCU:\Control Panel\Mouse\MouseThreshold2'}
-# Explorer: show extensions, no startup-app delay, classic menu
+try{
+  $gpus=@(Get-CimInstance Win32_VideoController -ErrorAction Stop)
+  $gpusSemSuporte=@($gpus|Where-Object{$_.Name -match 'Microsoft Basic|Standard VGA|Virtual|VMware|VirtualBox'})
+  if($gpus.Count -gt 0 -and $gpusSemSuporte.Count -eq $gpus.Count){
+    Aviso (Msg 'HwSchMode=2 gravado sem efeito: placa/driver sem suporte a GPU scheduling detectado' 'HwSchMode=2 written with no effect: card/driver without GPU scheduling support detected' 'HwSchMode=2 guardado sin efecto: tarjeta/driver sin soporte de GPU scheduling detectado')
+  }
+}catch{}
+# Mouse sem aceleracao (mira consistente)
+RegStr 'HKCU:\Control Panel\Mouse' 'MouseSpeed' '0'
+RegStr 'HKCU:\Control Panel\Mouse' 'MouseThreshold1' '0'
+RegStr 'HKCU:\Control Panel\Mouse' 'MouseThreshold2' '0'
+# Explorer: mostrar extensoes, sem atraso dos apps de inicializacao, menu classico
 Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'HideFileExt' 0
 Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'TaskbarEndTask' 1
 Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize' 'StartupDelayInMSec' 0
-try{New-Item 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32' -Force -ErrorAction Stop|Out-Null}catch{Falha "classic menu : $($_.Exception.Message)"}
-Set-ItemProperty 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32' -Name '(Default)' -Value ''; if(-not $?){Falha 'did not write HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32\Default'}
-# Search without Bing, NumLock on at startup
+RegStr 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32' '(Default)' ''
+# Busca sem Bing, NumLock ligado ao iniciar
 Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'BingSearchEnabled' 0
-Set-ItemProperty 'HKCU:\Control Panel\Keyboard' -Name InitialKeyboardIndicators -Value '2'; if(-not $?){Falha 'did not write HKCU:\Control Panel\Keyboard\InitialKeyboardIndicators'}
-# Delivery Optimization without P2P, long paths enabled
+try{
+  $buildWin=[int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop).CurrentBuildNumber
+  if($buildWin -ge 22000){Aviso (Msg 'BingSearchEnabled=0 gravado sem efeito no Windows 11 (a busca ignora esse valor nesta versao)' 'BingSearchEnabled=0 written with no effect on Windows 11 (search ignores this value in this version)' 'BingSearchEnabled=0 guardado sin efecto en Windows 11 (la busqueda ignora este valor en esta version)')}
+}catch{}
+RegStr 'HKCU:\Control Panel\Keyboard' 'InitialKeyboardIndicators' '2'
+# Delivery Optimization sem P2P, caminhos longos liberados
 Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' 'DODownloadMode' 0
 Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' 'LongPathsEnabled' 1
-# Telemetry: services disabled; SysMain only with an SSD
-foreach($s in 'DiagTrack','dmwappushservice'){$svc=Get-Service $s -ErrorAction SilentlyContinue; if($svc){Stop-Service $s -Force -ErrorAction SilentlyContinue; try{Set-Service $s -StartupType Disabled -ErrorAction Stop}catch{Falha "service $s : $($_.Exception.Message)"}; if((Get-Service $s -ErrorAction SilentlyContinue).StartType -ne 'Disabled'){Falha "service $s did not become Disabled"}} else {Aviso "service $s does not exist in this Windows"}}
-if(Get-PhysicalDisk|Where-Object MediaType -eq 'SSD'){ Stop-Service SysMain -Force -ErrorAction SilentlyContinue; try{Set-Service SysMain -StartupType Disabled -ErrorAction Stop}catch{Falha "service SysMain : $($_.Exception.Message)"}; if((Get-Service SysMain -ErrorAction SilentlyContinue).StartType -ne 'Disabled'){Falha 'service SysMain did not become Disabled'} else {Write-Host 'SSD detected: SysMain disabled.'} } else { Aviso 'no SSD detected: SysMain kept as it was' }
-# High-performance power plan
-powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c; ChecarNativo 'powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
-if((Get-ItemProperty 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32' -ErrorAction SilentlyContinue).'(Default)' -ne ''){Falha 'classic menu was not written'}
-Fim 'Pack 2 applied. Restart the PC for everything to take effect (GPU, menu, mouse).'
+# Telemetria: servicos desligados; SysMain so se tiver SSD
+foreach($s in 'DiagTrack','dmwappushservice'){$svc=Get-Service $s -ErrorAction SilentlyContinue; if($svc){try{BkServico $s}catch{Falha "backup servico $s : $($_.Exception.Message)"; continue}; PararServicoConferir $s; try{Set-Service $s -StartupType Disabled -ErrorAction Stop}catch{Falha "servico $s : $($_.Exception.Message)"}; if((Get-Service $s -ErrorAction SilentlyContinue).StartType -ne 'Disabled'){Falha "servico $s nao ficou Disabled"}} else {Nota "servico $s nao existe neste Windows: nada a desligar"}}
+# SysMain so desliga se o disco DO SISTEMA for SSD/NVMe (SSD secundario
+# com Windows em HD nao conta); sem identificar, mantem como estava.
+$discoSistema=$null
+try{
+  $letraSistema=$env:SystemDrive.TrimEnd(':')
+  $numDisco=(Get-Partition -DriveLetter $letraSistema -ErrorAction Stop).DiskNumber
+  $discoSistema=Get-PhysicalDisk -ErrorAction Stop|Where-Object{$_.DeviceId -eq "$numDisco"}|Select-Object -First 1
+}catch{}
+if($discoSistema -and ($discoSistema.MediaType -eq 'SSD' -or $discoSistema.BusType -eq 'NVMe')){
+  $bkSysMain=$true; try{BkServico 'SysMain'}catch{$bkSysMain=$false; Falha "backup SysMain : $($_.Exception.Message)"}
+  if($bkSysMain){
+    PararServicoConferir 'SysMain'
+    try{Set-Service SysMain -StartupType Disabled -ErrorAction Stop}catch{Falha "servico SysMain : $($_.Exception.Message)"}
+    if((Get-Service SysMain -ErrorAction SilentlyContinue).StartType -ne 'Disabled'){Falha (Msg 'servico SysMain nao ficou Disabled' 'SysMain service did not become Disabled' 'el servicio SysMain no quedo Disabled')}
+    else{Write-Host "SSD/NVMe no disco do sistema ($($discoSistema.FriendlyName)): SysMain desligado."}
+  }
+} elseif($discoSistema){ Aviso "disco do sistema e $($discoSistema.MediaType) ($($discoSistema.FriendlyName)), nao SSD/NVMe: SysMain mantido" }
+else{ Aviso (Msg 'nao consegui identificar o disco do sistema: SysMain mantido como estava' 'could not identify the system drive: SysMain kept as it was' 'no pude identificar el disco del sistema: SysMain se mantuvo como estaba') }
+# Plano de energia de alto desempenho
+$bkPlano=$true
+try{BkPlanoEnergia}catch{$bkPlano=$false; Falha "backup do plano de energia : $($_.Exception.Message); plano nao alterado"}
+if($bkPlano){
+  $guidAlto='8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
+  $planosExistentes=(& $script:exePowercfg /list) -join ' '
+  if($planosExistentes -notmatch $guidAlto){
+    # Plano ausente (OEM removeu): duplica o modelo conhecido e usa
+    # o GUID novo devolvido; a criacao fica em nota no backup (o
+    # Desfazer volta ao plano anterior, nao apaga o plano criado).
+    $saidaDup=(& $script:exePowercfg /duplicatescheme $guidAlto) -join ' '
+    if($LASTEXITCODE -eq 0 -and $saidaDup -match '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'){
+      $guidAlto=$Matches[0].ToLowerInvariant()
+      try{BkNotaAtualizar 'plano-alto-desempenho' "Plano Alto desempenho nao existia e foi criado pelo bloco 2 (duplicatescheme, GUID $guidAlto); o Desfazer volta ao plano anterior, mas nao apaga o plano criado."}
+      catch{Aviso "plano Alto desempenho criado sem nota no backup: $($_.Exception.Message)"}
+    } else {
+      Aviso (Msg 'plano Alto desempenho ausente e o duplicatescheme nao criou um: plano nao alterado' 'High performance plan missing and duplicatescheme did not create one: plan unchanged' 'plan de Alto rendimiento ausente y duplicatescheme no creo uno: plan sin cambios')
+      $guidAlto=$null
+    }
+  }
+  if($guidAlto){
+    & $script:exePowercfg /setactive $guidAlto; ChecarNativo 'powercfg /setactive alto desempenho'
+    if(((& $script:exePowercfg /getactivescheme) -join ' ') -notmatch [regex]::Escape($guidAlto)){Falha (Msg 'plano de alto desempenho nao ficou ativo' 'high-performance plan did not become active' 'el plan de alto rendimiento no quedo activo')}
+  }
+}
+if(-not(ContaElevadaDivergente)){try{$menuClassico=(Get-Item 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32' -ErrorAction Stop).GetValue(''); if($menuClassico -ne ''){Falha (Msg 'menu classico nao gravou' 'classic menu did not save' 'el menu clasico no se guardo')}}catch{Falha "conferir menu classico : $($_.Exception.Message)"}}
+Fim (Msg 'Pacote 2 aplicado. Reinicie o PC para valer tudo (GPU, menu, mouse).' 'Package 2 applied. Restart the PC for everything to take effect (GPU, menu, mouse).' 'Paquete 2 aplicado. Reinicie la PC para que todo surta efecto (GPU, menu, mouse).')

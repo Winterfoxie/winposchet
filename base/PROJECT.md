@@ -3,7 +3,11 @@
 - Platform: Windows 10/11, 64-bit
 - Runtime: .NET 8 Desktop
 - UI framework: WPF
-- Distribution: single `winposchet.exe`, no installer, runs from any folder
-- Elevation: `asInvoker` manifest; elevation is requested only for
-  system-changing actions
-- Data: local settings and backups in `%AppData%\winposchet`
+- Distribution: one loose .exe (normal + administrator in the same
+  file), no installer, works from any folder
+- Current app version this audit layer was regenerated from: 2.1.9
+- Languages: English (default), Portuguese, Spanish
+- Settings/backups: `%AppData%\winposchet`
+- Audit scope: command blocks, scripts, registry paths, external
+  program invocations and summarized functioning base. Layout,
+  interface, main code and original ideas are closed.

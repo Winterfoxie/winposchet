@@ -1,5 +1,8 @@
-// Administrator gate: the app opens in normal mode (asInvoker manifest).
-// System-changing actions stay locked until the user approves elevation.
+// Administrator gate: one single .exe, no installer and no separate
+// admin build. It opens in normal mode (asInvoker manifest) with a
+// NORMAL MODE badge; system-changing actions show a padlock, stay
+// dimmed and offer "reopen as administrator" instead of erroring.
+// The elevated copy is the same file, from whatever folder it is in.
 using System.Diagnostics;
 using System.Security.Principal;
 

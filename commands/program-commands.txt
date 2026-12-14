@@ -1,15 +1,19 @@
-"gpupdate /force (retorno $gp)\"
-"gpupdate passou de $segundos s e foi interrompido.\"
-"ipconfig"
-"netsh"
-"pnputil /export-driver * $pasta\n"
-"pnputil"
-"powercfg /getactivescheme"
-"powercfg demorou demais e foi encerrado."
-"powercfg"
-"sfc /scannow"
-"winget install --id namazso.PawnIO -e"
-"winget install --id {id} -e --accept-source-agreements --accept-package-agreements --disable-interactivity\n"
-"winget install {id} (codigo $LASTEXITCODE)\"
-"winget upgrade --all (codigo $LASTEXITCODE)\"
-"winget upgrade --all --accept-source-agreements --accept-package-agreements --disable-interactivity\n"
+External Windows programs winposchet runs (audit layer, app v2.1.9).
+All are official Windows tools invoked by absolute System32 path,
+except winget, which is only the official signed App Installer build
+in Program Files (never the user-writable alias). Nothing here is
+downloaded or run from a user-writable folder with elevation.
+
+gpupdate /force                      - refresh group policy after block 1
+powercfg /getactivescheme            - read the active power plan
+powercfg /setactive <guid>           - switch ready power modes
+powercfg /duplicatescheme <guid>     - create a mode plan only if missing
+netsh tcp global                     - read/restore TCP settings (backed up)
+ipconfig /flushdns                   - maintenance DNS cache flush
+sfc /scannow                         - maintenance system file check
+dism.exe /Online /Cleanup-Image      - maintenance component store check
+pnputil /export-driver * <folder>    - driver backup to a chosen folder
+winget upgrade --all                 - maintenance updates (user-triggered)
+winget install --id <id> -e          - install a program the user picked
+winget install --id namazso.PawnIO   - optional CPU-temperature driver,
+                                       only on the user's explicit click

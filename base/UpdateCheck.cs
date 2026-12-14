@@ -1,7 +1,9 @@
-// Update check: the only routine internet use, and only when the user asks.
-// Compares the installed version with the latest GitHub release numerically
-// and never installs anything without confirmation. A new version replaces
-// the old file; it never installs a second copy.
+// Update check: on opening, the app discreetly checks the official
+// GitHub releases of bezerra17/winposchet for a newer version and
+// shows a quiet notice; nothing downloads or installs without the
+// user's confirmation. The download must carry a SHA-256 digest or
+// it is refused (fail-closed). The new file replaces the old one in
+// place - never a second copy - with rollback if the swap fails.
 using System.Net.Http;
 using System.Text.Json;
 
