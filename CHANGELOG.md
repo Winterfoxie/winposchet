@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.12
+- Restore point removed; automatic backup of original values and the
+  backup folder remain.
+- AppData files and settings keys in English, migrated without losing
+  configuration or backups.
+- Script execution fixed: the app no longer holds its own script open
+  while PowerShell runs it.
+
 ## 2.1.9
 - Single portable `winposchet.exe`: normal and administrator modes in one
   file, no installer. Opens in normal mode; locked actions offer to reopen
