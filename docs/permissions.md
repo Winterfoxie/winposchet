@@ -1,5 +1,9 @@
 # Permissions
 
+- One portable `winposchet.exe`, no installer: normal and administrator
+  modes live in the same file. It opens in normal mode (NORMAL MODE
+  badge) and reopens itself as administrator (ADMIN badge) only after you
+  confirm a locked action.
 - Normal mode: reading hardware and Windows state, local settings, overlay.
 - Administrator: optimization blocks, maintenance, undo, drivers backup,
   cursors in the Windows folder and other system changes. Locked actions
