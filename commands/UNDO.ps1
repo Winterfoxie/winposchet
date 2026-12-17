@@ -1,6 +1,6 @@
 <#
   winposchet audit script - Undo (gpedit + blocks 2-8)
-  Extracted line by line from the current app (v2.1.9) command blocks.
+  Extracted line by line from the current app (v2.1.15) command blocks.
   Runs 100% locally, needs no internet and sends nothing anywhere.
   Run in PowerShell as administrator. It records the original values
   it touches (backup JSON in %AppData%\winposchet) before changing
@@ -13,7 +13,7 @@
 <#
   Desfaz as otimizacoes usando os backups JSON gerados ao aplicar:
     %AppData%\winposchet\backup-gpedit.json  (bloco 1, as 51 politicas)
-    %AppData%\winposchet\backup-blocos.json  (blocos 2 a 8)
+    %AppData%\winposchet\blocks-backup.json  (blocos 2 a 8)
   Uso (PowerShell como Admin):
     powershell -ExecutionPolicy Bypass -File .\desfazer-otimizacao-gpedit.ps1
     powershell -ExecutionPolicy Bypass -File .\desfazer-otimizacao-gpedit.ps1 -Backup C:\caminho\backup-gpedit.json
@@ -25,11 +25,15 @@
   gravar/remover e qualquer falha sai com codigo 1. Itens marcados
   como [nota] nao tem volta automatica (ex.: cache de shader apagado,
   netsh global) e sao so avisados, nunca dados como restaurados.
-  Com sucesso (sem falhas, sem item nao restaurado e sem nota sem
-  volta) os backups do
-  caminho padrao sao consumidos (apagados), para um Desfazer antigo
-  nao ser reaplicado depois; backup passado por parametro e mantido.
-  Avisos/notas/itens nao restaurados saem com codigo 2, nao sucesso.
+  Com sucesso (sem falhas e sem item restauravel nao restaurado)
+  os backups do caminho padrao sao consumidos (apagados), para um
+  Desfazer antigo nao ser reaplicado depois; backup passado por
+  parametro e mantido. Notas e itens sem volta automatica
+  documentados (cache de shader, plano criado, adaptador que nao
+  existia, servico Boot/System, tarefa Running, RemoteRegistry,
+  NoAutoUpdate ligado) sao mostrados e NAO seguram o backup nem o
+  codigo de saida para sempre: tudo restauravel restaurado = 0.
+  Item restauravel nao restaurado mantem o backup e sai com 2.
   -Idioma pt|en|es escolhe o idioma do resumo (padrao: config/pt).
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
@@ -50,7 +54,7 @@ if($script:idioma -notin 'pt','en','es'){
   $script:idioma='en'
   try{
     foreach($pastaCfgIdioma in 'winposchet','winposche'){
-      $cfgIdioma=Join-Path ([Environment]::GetFolderPath('ApplicationData')) "$pastaCfgIdioma\config-v2.txt"
+      $cfgIdioma=Join-Path ([Environment]::GetFolderPath('ApplicationData')) "$pastaCfgIdioma\settings-v2.txt"
       if(-not [IO.File]::Exists($cfgIdioma)){continue}
       $fiCfg=Get-Item $cfgIdioma -Force -ErrorAction Stop
       if($fiCfg.Length -le 65536 -and -not($fiCfg.Attributes -band [IO.FileAttributes]::ReparsePoint)){
@@ -64,13 +68,17 @@ if($script:idioma -notin 'pt','en','es'){
 function Msg($pt,$en,$es){if($script:idioma -eq 'en'){return $en}; if($script:idioma -eq 'es'){return $es}; return $pt}
 function TraduzirLog($m){
   if($script:idioma -eq 'pt' -or -not $m){return $m}
-  foreach($par in @(@('conta de administrador diferente da conta da sessao','administrator account different from the session account','cuenta de administrador distinta de la cuenta de la sesion'),@('conta de administrador diferente da sessao','administrator account different from the session','cuenta de administrador distinta de la sesion'),@('o backup vai para o perfil do administrador','the backup goes to the administrator profile','el backup va al perfil del administrador'),@('iriam para o perfil do administrador','would go to the administrator profile','irian al perfil del administrador'),@('itens HKCU recusados','HKCU items refused','elementos HKCU rechazados'),@('rode elevando a sua propria conta','run it elevating your own account','ejecutalo elevando tu propia cuenta'),@('nao para o seu','not to yours','no al tuyo'),@('tem dependente(s) rodando fora da lista de restauracao','has dependent(s) running outside the restore list','tiene dependiente(s) en ejecucion fuera de la lista de restauracion'),@('nao serao religados automaticamente','will not be restarted automatically','no se reiniciaran automaticamente'),@('so o tipo de inicializacao foi ajustado','only the startup type was adjusted','solo se ajusto el tipo de inicio'),@('ajuste de energia nao existe neste PC/plano','power setting does not exist on this PC/plan','el ajuste de energia no existe en esta PC/plan'),@('nao existe neste Windows: nada a desligar','does not exist on this Windows: nothing to disable','no existe en este Windows: nada que desactivar'),@('nao existe neste Windows','does not exist on this Windows','no existe en este Windows'),@('nao consegui remover o item de backup recem-criado','could not remove the newly created backup item','no pude quitar el elemento de backup recien creado'),@('gravada, mas nao consegui conferir','written, but could not verify','guardada, pero no pude verificar'),@('placa nao aceita','adapter does not accept it','la tarjeta no lo acepta'),@('depois de gravar','after writing','despues de guardar'),@('tem link/junction em algum componente: nao limpei, para nao apagar fora da pasta','has a link/junction in some component: not cleaned, to avoid deleting outside the folder','tiene un enlace/junction en algun componente: no se limpio, para no borrar fuera de la carpeta'),@('nao e uma pasta: nao limpei','is not a folder: not cleaned','no es una carpeta: no se limpio'),@('backup explicito mantido em ','explicit backup kept in ','backup explicito conservado en '),@('pede reiniciar para valer','asks for a restart to take effect','pide reiniciar para surtir efecto'),@('nao encontrado em ','not found in ','no encontrado en '),@('nao voltou a rodar','did not run again','no volvio a ejecutarse'),@('nao foi possivel','was not possible','no fue posible'),@('nao consegui','could not','no pude'),@('nao conferiu','did not verify','no verifico'),@('nao aplicado','not applied','no aplicado'),@('nao aplicada','not applied','no aplicada'),@('nao ficou','did not become','no quedo'),@('nao parou','did not stop','no se detuvo'),@('nao limpo','not cleaned','no se limpio'),@('(nao apagado)','(not deleted)','(no borrado)'),@('propriedade ','property ','propiedad '),@('servico ','service ','servicio '),@('tarefa ','task ','tarea '),@('conferir ','verify ','verificar '),@('codigo ','exit code ','codigo '),@('esperado','expected','esperado'),@('ficou ','stayed ','quedo '))){$m=$m.Replace($par[0],$(if($script:idioma -eq 'es'){$par[2]}else{$par[1]}))}
+  foreach($par in @(@('valor original nao restauravel com seguranca','original value not safely restorable','valor original no restaurable con seguridad'),@('item pulado, sem mexer nele','item skipped, left untouched','elemento omitido, sin tocarlo'),@('outro bloco/Desfazer esta usando o backup ha mais de 120s','another block/Undo has been using the backup for over 120s','otro bloque/Deshacer esta usando el backup desde hace mas de 120s'),@('nao consegui abrir o lock do backup','could not open the backup lock','no pude abrir el bloqueo del backup'),@('nao consegui esperar o lock do backup','could not wait for the backup lock','no pude esperar el bloqueo del backup'),@('conta de administrador diferente da conta da sessao','administrator account different from the session account','cuenta de administrador distinta de la cuenta de la sesion'),@('conta de administrador diferente da sessao','administrator account different from the session','cuenta de administrador distinta de la sesion'),@('o backup vai para o perfil do administrador','the backup goes to the administrator profile','el backup va al perfil del administrador'),@('iriam para o perfil do administrador','would go to the administrator profile','irian al perfil del administrador'),@('itens HKCU recusados','HKCU items refused','elementos HKCU rechazados'),@('rode elevando a sua propria conta','run it elevating your own account','ejecutalo elevando tu propia cuenta'),@('nao para o seu','not to yours','no al tuyo'),@('tem dependente(s) rodando fora da lista de restauracao','has dependent(s) running outside the restore list','tiene dependiente(s) en ejecucion fuera de la lista de restauracion'),@('nao serao religados automaticamente','will not be restarted automatically','no se reiniciaran automaticamente'),@('so o tipo de inicializacao foi ajustado','only the startup type was adjusted','solo se ajusto el tipo de inicio'),@('ajuste de energia nao existe neste PC/plano','power setting does not exist on this PC/plan','el ajuste de energia no existe en esta PC/plan'),@('nao existe neste Windows: nada a desligar','does not exist on this Windows: nothing to disable','no existe en este Windows: nada que desactivar'),@('nao existe neste Windows','does not exist on this Windows','no existe en este Windows'),@('nao consegui remover o item de backup recem-criado','could not remove the newly created backup item','no pude quitar el elemento de backup recien creado'),@('gravada, mas nao consegui conferir','written, but could not verify','guardada, pero no pude verificar'),@('placa nao aceita','adapter does not accept it','la tarjeta no lo acepta'),@('depois de gravar','after writing','despues de guardar'),@('tem link/junction em algum componente: nao limpei, para nao apagar fora da pasta','has a link/junction in some component: not cleaned, to avoid deleting outside the folder','tiene un enlace/junction en algun componente: no se limpio, para no borrar fuera de la carpeta'),@('nao e uma pasta: nao limpei','is not a folder: not cleaned','no es una carpeta: no se limpio'),@('backup explicito mantido em ','explicit backup kept in ','backup explicito conservado en '),@('pede reiniciar para valer','asks for a restart to take effect','pide reiniciar para surtir efecto'),@('nao encontrado em ','not found in ','no encontrado en '),@('nao voltou a rodar','did not run again','no volvio a ejecutarse'),@('nao foi possivel','was not possible','no fue posible'),@('nao consegui','could not','no pude'),@('nao conferiu','did not verify','no verifico'),@('nao aplicado','not applied','no aplicado'),@('nao aplicada','not applied','no aplicada'),@('nao ficou','did not become','no quedo'),@('nao parou','did not stop','no se detuvo'),@('nao limpo','not cleaned','no se limpio'),@('(nao apagado)','(not deleted)','(no borrado)'),@('propriedade ','property ','propiedad '),@('servico ','service ','servicio '),@('tarefa ','task ','tarea '),@('conferir ','verify ','verificar '),@('codigo ','exit code ','codigo '),@('esperado','expected','esperado'),@('ficou ','stayed ','quedo '))){$m=$m.Replace($par[0],$(if($script:idioma -eq 'es'){$par[2]}else{$par[1]}))}
   return $m
 }
-$script:falhas=@(); $script:avisos=@()
+$script:falhas=@(); $script:avisos=@(); $script:avisosSemVolta=0; $script:itemSemVolta=$false; $script:planoRestauradoGuid=$null; $script:planosEnergiaValores=@{}
 function Falha($m){$m=TraduzirLog $m; $script:falhas+=$m; Write-Host "$(Msg 'FALHA' 'FAILED' 'FALLO'): $m" -ForegroundColor Red}
 function Aviso($m){$m=TraduzirLog $m; $script:avisos+=$m; Write-Host "$(Msg 'AVISO' 'WARNING' 'AVISO'): $m" -ForegroundColor Yellow}
 function Nota($m){$m=TraduzirLog $m; Write-Host "$(Msg 'NOTA' 'NOTE' 'NOTA'): $m" -ForegroundColor Cyan}
+# Aviso de item sem volta automatica documentado: conta separado
+# para o fim distinguir "so restou sem-volta" (consome o backup,
+# exit 0) de aviso de item restauravel nao restaurado (mantem, 2).
+function AvisoSemVolta($m){$script:avisosSemVolta++; Aviso $m}
 # Aviso = nem tudo foi aplicado: sai com codigo 2, nunca como sucesso.
 # Nota = informacao (ex.: pede reiniciar), nao conta como falha/aviso.
 function Fim($msgOk){
@@ -136,6 +144,48 @@ function LerJsonSeguro($arq){
   $raw=[Text.Encoding]::UTF8.GetString($bytes).TrimStart([char]0xFEFF)
   if([string]::IsNullOrWhiteSpace($raw)){throw 'arquivo vazio'}
   return ,($raw|ConvertFrom-Json -ErrorAction Stop)
+}
+# Lock entre processos em torno de carregar-alterar-salvar o backup
+# JSON (sem ele, dois blocos/Desfazer ao mesmo tempo regravavam o
+# arquivo inteiro e o ultimo apagava os itens do outro). Mutex
+# nomeado Local\winposchet-backup: mesma sessao basta (scripts
+# elevados rodam na sessao do usuario) e evita ACL de Global\.
+# Conta de administrador diferente pode nao conseguir abrir o mutex
+# criado por outra conta (a regra abaixo libera Administradores);
+# se nao abrir/esperar em 120s, falha fechado sem mexer em nada.
+# Mutex abandonado (processo morreu com o lock) conta como adquirido.
+$script:bkMutex=$null; $script:bkMutexDepth=0
+function AdquirirLockBackup{
+  if($script:bkMutexDepth -gt 0){$script:bkMutexDepth++; return}
+  $mutexNovo=$null
+  try{
+    $segMutex=New-Object Threading.MutexSecurity
+    $regraMutex=New-Object Threading.MutexAccessRule((New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')),([Threading.MutexRights]::Synchronize -bor [Threading.MutexRights]::Modify),'Allow')
+    $segMutex.AddAccessRule($regraMutex)
+    $criadoMutex=$false
+    $mutexNovo=New-Object Threading.Mutex($false,'Local\winposchet-backup',[ref]$criadoMutex,$segMutex)
+  }catch{
+    try{$mutexNovo=New-Object Threading.Mutex($false,'Local\winposchet-backup')}
+    catch{throw "nao consegui abrir o lock do backup: $($_.Exception.Message); nada foi alterado"}
+  }
+  $adquirido=$false
+  try{$adquirido=$mutexNovo.WaitOne(120000)}
+  catch [Threading.AbandonedMutexException]{$adquirido=$true}
+  catch{try{$mutexNovo.Dispose()}catch{}; throw "nao consegui esperar o lock do backup: $($_.Exception.Message); nada foi alterado"}
+  if(-not $adquirido){try{$mutexNovo.Dispose()}catch{}; throw 'outro bloco/Desfazer esta usando o backup ha mais de 120s; nada foi alterado, tente de novo'}
+  $script:bkMutex=$mutexNovo; $script:bkMutexDepth=1
+}
+function LiberarLockBackup{
+  if($script:bkMutexDepth -le 0){return}
+  $script:bkMutexDepth--
+  if($script:bkMutexDepth -gt 0){return}
+  try{$script:bkMutex.ReleaseMutex()}catch{}
+  try{$script:bkMutex.Dispose()}catch{}
+  $script:bkMutex=$null
+}
+function ComLockBackup($acao){
+  AdquirirLockBackup
+  try{& $acao}finally{LiberarLockBackup}
 }
 # Escrita atomica: temporario com nome aleatorio (GUID) na mesma pasta,
 # criado com CreateNew (link plantado no nome nao e seguido), recusando
@@ -210,15 +260,15 @@ function RecusarHkcuOutraConta($p){
   }
   return $true
 }
-function ValidarBackupGpedit($arq,$esperado){
-  # O conteudo validado fica em $script:itensGpeditValidados: quem usa
-  # NAO reler o arquivo (sem janela entre validar e usar).
+function ValidarItensGpedit($itens,$esperado){
+  # Validacao em memoria (objeto recem-montado ou ja lido do
+  # disco): o bloco 1 valida ANTES de gravar, para nunca persistir
+  # um backup que a propria leitura rejeitaria depois.
+  # O conteudo validado fica em $script:itensGpeditValidados:
+  # quem usa NAO reler o arquivo (sem janela entre validar e usar).
   $script:itensGpeditValidados=$null
   try{
-    if(-not(ExisteArquivo $arq)){return 'arquivo nao existe'}
-    $parsed=LerJsonSeguro $arq
-    if($parsed -isnot [array]){return 'a raiz nao e uma lista'}
-    $itens=@($parsed)
+    $itens=@($itens)
     if($itens.Count -eq 0){return 'lista vazia'}
     if($esperado -and $itens.Count -ne $esperado.Count){return "esperava $($esperado.Count) itens, achei $($itens.Count)"}
     # Mapa do esperado: chave -> ValorNovo (quando a lista o traz).
@@ -251,15 +301,14 @@ function ValidarBackupGpedit($arq,$esperado){
       if(($vn -isnot [int] -and $vn -isnot [long]) -or [long]$vn -lt -2147483648 -or [long]$vn -gt 4294967295){return "ValorNovo nao e DWord inteiro em $($i.Caminho)\$($i.Nome)"}
       if($i.Existia){
         $v=$i.ValorAnterior
-        $maxPolitica=switch($i.Nome){
-          'AllowTelemetry'{3} 'AutoDownload'{4} 'AllowCloudSearch'{2}
-          'ConnectedSearchPrivacy'{3} 'LetAppsAccessUserMovementInBackground'{2}
-          'LetAppsRunInBackground'{2} 'DisableSettingSync'{2}
-          'AllowNewsAndInterests'{2} 'AUOptions'{5} 'ScheduledInstallDay'{7}
-          'ScheduledInstallTime'{23} 'UpdateNotificationLevel'{2}
-          default{1}
-        }
-        if(($v -isnot [int] -and $v -isnot [long]) -or [long]$v -lt 0 -or [long]$v -gt $maxPolitica){return "ValorAnterior fora da faixa plausivel (0 a $maxPolitica) para esta politica em $($i.Caminho)\$($i.Nome)"}
+        # ValorAnterior: faixa total int32/uint32, sem faixa
+        # plausivel por politica. Original recem-lido fora da
+        # faixa antiga (negativo, >maximo) era gravado antes de
+        # validar e travava backup/retry/Desfazer para sempre.
+        # Allowlist das 51 + ValorNovo exato continuam; restaurar
+        # um DWORD de politica conhecida e risco baixo (plantio
+        # pela mesma conta ja podia gravar esse valor direto).
+        if(($v -isnot [int] -and $v -isnot [long]) -or [long]$v -lt -2147483648 -or [long]$v -gt 4294967295){return "ValorAnterior nao e DWord inteiro em $($i.Caminho)\\$($i.Nome)"}
       } elseif($null -ne $i.ValorAnterior){
         return "ValorAnterior presente com Existia=false em $($i.Caminho)\$($i.Nome)"
       }
@@ -276,6 +325,15 @@ function ValidarBackupGpedit($arq,$esperado){
     }
     $script:itensGpeditValidados=$itens
     return $null
+  }catch{return $_.Exception.Message}
+}
+function ValidarBackupGpedit($arq,$esperado){
+  $script:itensGpeditValidados=$null
+  try{
+    if(-not(ExisteArquivo $arq)){return 'arquivo nao existe'}
+    $parsed=LerJsonSeguro $arq
+    if($parsed -isnot [array]){return 'a raiz nao e uma lista'}
+    return ValidarItensGpedit @($parsed) $esperado
   }catch{return $_.Exception.Message}
 }
 function RodarGpupdateComTimeout($segundos){
@@ -440,7 +498,7 @@ function ServidoresDnsValidos($texto,$v6){
   if($texto -isnot [string]){return $false}
   if($texto.Trim() -eq ''){return $true}
   $partes=@($texto.Split(','))
-  if($partes.Count -gt 4){return $false}
+  if($partes.Count -gt 8){return $false}
   $vistos=@{}
   foreach($parte in $partes){
     $p=$parte.Trim()
@@ -482,7 +540,7 @@ function ChaveConteudoBk($i){
     default{return ([string]$i.Tipo).ToLowerInvariant()}
   }
 }
-# Validacao dura de um item do backup-blocos.json: a mesma que o
+# Validacao dura de um item do blocks-backup.json: a mesma que o
 # Desfazer faz antes de restaurar. Item fora da lista do que os blocos
 # 2 a 8 tocam, campo a mais/a menos, tipo errado ou Chave que nao bate
 # com o conteudo reprova o arquivo inteiro.
@@ -513,33 +571,17 @@ function ValidarItemBk($i,$legado=$false){
         switch($i.TipoValor){
           'DWord'{ if(($v -isnot [int] -and $v -isnot [long]) -or [long]$v -lt -2147483648 -or [long]$v -gt 4294967295){return "ValorAnterior DWord invalido em $($i.Caminho)\$($i.Nome)"} }
           'QWord'{ if($v -isnot [int] -and $v -isnot [long]){return "ValorAnterior QWord invalido em $($i.Caminho)\$($i.Nome)"} }
-          {$_ -in 'String','ExpandString'}{ if($v -isnot [string] -or $v.Length -gt 1024 -or $v -match '[\x00-\x1F\x7F]'){return "ValorAnterior texto invalido em $($i.Caminho)\$($i.Nome)"} }
-          'MultiString'{ if($v -isnot [array] -or @($v).Count -gt 32){return "ValorAnterior MultiString invalido em $($i.Caminho)\$($i.Nome)"}; foreach($linha in @($v)){if($linha -isnot [string] -or $linha.Length -gt 1024 -or $linha -match '[\x00-\x1F\x7F]'){return "ValorAnterior MultiString invalido em $($i.Caminho)\$($i.Nome)"}} }
-          'Binary'{ if($v -isnot [array] -or @($v).Count -gt 1024){return "ValorAnterior Binary invalido em $($i.Caminho)\$($i.Nome)"}; foreach($b in @($v)){if(($b -isnot [int] -and $b -isnot [long] -and $b -isnot [byte]) -or [long]$b -lt 0 -or [long]$b -gt 255){return "ValorAnterior Binary invalido em $($i.Caminho)\$($i.Nome)"}} }
+          {$_ -in 'String','ExpandString'}{ if($v -isnot [string] -or $v.Length -gt 8192 -or $v -match '[\x00-\x1F\x7F]'){return "ValorAnterior texto invalido em $($i.Caminho)\$($i.Nome)"} }
+          'MultiString'{ if($v -isnot [array] -or @($v).Count -gt 128){return "ValorAnterior MultiString invalido em $($i.Caminho)\$($i.Nome)"}; foreach($linha in @($v)){if($linha -isnot [string] -or $linha.Length -gt 4096 -or $linha -match '[\x00-\x1F\x7F]'){return "ValorAnterior MultiString invalido em $($i.Caminho)\$($i.Nome)"}} }
+          'Binary'{ if($v -isnot [array] -or @($v).Count -gt 8192){return "ValorAnterior Binary invalido em $($i.Caminho)\$($i.Nome)"}; foreach($b in @($v)){if(($b -isnot [int] -and $b -isnot [long] -and $b -isnot [byte]) -or [long]$b -lt 0 -or [long]$b -gt 255){return "ValorAnterior Binary invalido em $($i.Caminho)\$($i.Nome)"}} }
         }
       }
-      if($i.Existia -and $i.TipoValor -eq 'DWord'){
-        # Faixas plausiveis: backup plantado nao volta valor absurdo
-        # nem politica sensivel fora do que o Windows aceita.
-        $maxPlausivel=$null
-        if($i.Nome -in 'EdgeShoppingAssistantEnabled','ShowRecommendationsEnabled','HubsSidebarEnabled','PersonalizationReportingEnabled','HideFirstRunExperience','SleepingTabsEnabled','AllowGameDVR','LongPathsEnabled','EnableClipboardHistory','CloudClipboardAutomaticUpload','EnableCloudClipboard','GameDVR_Enabled','AllowAutoGameMode','AutoGameModeEnabled','HideFileExt','TaskbarEndTask','BingSearchEnabled','ShowRecent','ShowFrequent','ShowCopilotButton','ShowTaskViewButton','Start_TrackProgs','SoftLandingEnabled','SystemPaneSuggestionsEnabled','RestrictImplicitInkCollection','RestrictImplicitTextCollection','TailoredExperiencesWithDiagnosticsDataEnabled','EnableTransparency','NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK','TCPNoDelay'){$maxPlausivel=1}
-        elseif($i.Nome -like 'SubscribedContent-*Enabled'){$maxPlausivel=1}
-        elseif($i.Nome -eq 'LaunchTo'){$maxPlausivel=4}
-        elseif($i.Nome -in 'SearchboxTaskbarMode','HwSchMode'){$maxPlausivel=2}
-        elseif($i.Nome -eq 'SystemResponsiveness'){$maxPlausivel=100}
-        elseif($i.Nome -eq 'SleepingTabsTimeout'){$maxPlausivel=10080}
-        elseif($i.Nome -eq 'DODownloadMode'){$maxPlausivel=100}
-        elseif($i.Nome -eq 'StartupDelayInMSec'){$maxPlausivel=600000}
-        elseif($i.Nome -eq 'PnPCapabilities' -or $i.Nome -eq 'TcpAckFrequency'){$maxPlausivel=255}
-        elseif($i.Nome -in 'ACSettingIndex','DCSettingIndex'){
-          $maxPlausivel=if($i.Caminho -match 'ea062031-0e34-4ff1-9b6d-eb1059334028'){100}else{3}
-        }
-        if($i.Nome -eq 'NetworkThrottlingIndex'){
-          if([long]$v -notin @(-1,4294967295) -and ([long]$v -lt 0 -or [long]$v -gt 1000)){return "ValorAnterior fora da faixa plausivel em $($i.Caminho)\$($i.Nome)"}
-        } elseif($null -ne $maxPlausivel -and ([long]$v -lt 0 -or [long]$v -gt $maxPlausivel)){
-          return "ValorAnterior fora da faixa plausivel (0 a $maxPlausivel) em $($i.Caminho)\$($i.Nome)"
-        }
-      }
+      # ValorAnterior DWord: faixa total int32/uint32 aceita (sem
+      # faixa plausivel). Original recem-lido fora da faixa antiga
+      # (booleano >1, LaunchTo, negativo) nunca aplicava e travava
+      # bloco/retry/Desfazer para sempre. O caminho+nome continua
+      # na allowlist e restaurar um DWORD conhecido e risco baixo;
+      # plantio pela mesma conta ja podia gravar esse valor direto.
       if($i.Caminho -match '\\InprocServer32$' -and $i.Existia){
         # InprocServer32 e caminho de DLL que o Explorer carrega:
         # so vazio (menu classico) ou a DLL conhecida do sistema.
@@ -587,8 +629,8 @@ function ValidarItemBk($i,$legado=$false){
          ($i.InterfaceGuid -isnot [string] -or $i.InterfaceGuid -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')){return 'InterfaceGuid invalido'}
       if($i.Keyword -notin '*PacketCoalescing','RoamAggressiveness','PreferredBandType','*PreferredBand','*MIMOPowerSaveMode','*InterruptModeration','*LsoV2IPv4','*LsoV2IPv6'){return "Keyword fora da lista permitida: $($i.Keyword)"}
       if($i.Existia -isnot [bool]){return "Existia nao e true/false em $($i.Keyword)"}
-      if($i.Existia -and ($i.ValorAnterior -isnot [string] -or $i.ValorAnterior.Length -gt 64 -or $i.ValorAnterior -notmatch '^\d+(,\d+)*$')){return "ValorAnterior invalido em $($i.Keyword)"}
-      if($i.Existia){foreach($parte in $i.ValorAnterior.Split(',')){if([long]$parte -gt 1000000){return "ValorAnterior fora do plausivel em $($i.Keyword)"}}}
+      if($i.Existia -and ($i.ValorAnterior -isnot [string] -or $i.ValorAnterior.Length -gt 128 -or $i.ValorAnterior -notmatch '^\d+(,\d+)*$')){return "ValorAnterior invalido em $($i.Keyword)"}
+      if($i.Existia){foreach($parte in $i.ValorAnterior.Split(',')){if([long]$parte -gt 4294967295){return "ValorAnterior fora da faixa uint32 em $($i.Keyword)"}}}
       if(-not $i.Existia -and $null -ne $i.ValorAnterior){return "ValorAnterior presente com Existia=false em $($i.Keyword)"}
       $chaveEsperada="adaptador|$($i.Adaptador)|$($i.Keyword)"
     }
@@ -679,7 +721,11 @@ function ValidarBackupBlocos($arq){
     $parsed=LerJsonSeguro $arq
     if($parsed -isnot [array]){return 'a raiz nao e uma lista'}
     $itens=@($parsed)
-    if($itens.Count -eq 0){return 'lista vazia'}
+    if($itens.Count -eq 0){
+      # [] antigo/plantado: nada a restaurar, nao trava para sempre.
+      Nota (Msg 'backup dos blocos vazio ([]) tratado como sem itens.' 'empty block backup ([]) treated as no items.' 'backup de bloques vacio ([]) tratado como sin elementos.')
+      $script:itensBlocos=@(); return $null
+    }
     if($itens.Count -gt 500){return 'itens demais'}
     $vistos=@{}; $vistosConteudo=@{}
     foreach($i in $itens){
@@ -715,7 +761,10 @@ function RestaurarItemBloco{
         Aviso "conta de administrador diferente da sessao: $desc nao restaurado (iria para o perfil do administrador); backup mantido"
         $script:itemNaoRestaurado=$true; return
       }
-      if($i.Caminho -match 'PowerSchemes'){$script:teveEnergia=$true}
+      if($i.Caminho -match 'PowerSchemes\\([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\'){
+        $script:teveEnergia=$true
+        $script:planosEnergiaValores[$Matches[1].ToLowerInvariant()]=$true
+      }
       if($i.Existia){
         $valor=$i.ValorAnterior
         if($i.TipoValor -eq 'DWord' -and [long]$valor -gt 2147483647){
@@ -765,11 +814,11 @@ function RestaurarItemBloco{
     }
     'Servico'{
       if($i.Nome -eq 'RemoteRegistry'){
-        Aviso (Msg 'servico RemoteRegistry do backup antigo NAO foi restaurado/religado (seguranca); se quiser, ajuste manualmente nos Servicos. O backup fica guardado por causa deste item sem volta.' 'RemoteRegistry service from the old backup was NOT restored/restarted (safety); if you want it, set it manually in Services. The backup is kept because of this no-rollback item.' 'el servicio RemoteRegistry del backup antiguo NO fue restaurado/reiniciado (seguridad); si lo quieres, ajustalo manualmente en Servicios. El backup se conserva por este elemento sin vuelta.')
-        $script:itemNaoRestaurado=$true; return
+        AvisoSemVolta (Msg 'servico RemoteRegistry do backup antigo NAO foi restaurado/religado (seguranca); se quiser, ajuste manualmente nos Servicos. Item sem volta automatica.' 'RemoteRegistry service from the old backup was NOT restored/restarted (safety); if you want it, set it manually in Services. No-automatic-rollback item.' 'el servicio RemoteRegistry del backup antiguo NO fue restaurado/reiniciado (seguridad); si lo quieres, ajustalo manualmente en Servicios. Elemento sin vuelta automatica.')
+        $script:itemNaoRestaurado=$true; $script:itemSemVolta=$true; return
       }
       $svc=Get-Service $i.Nome -ErrorAction SilentlyContinue
-      if(-not $svc){Aviso "servico $($i.Nome) nao existe mais; nada a restaurar"; $script:itemNaoRestaurado=$true; return}
+      if(-not $svc){AvisoSemVolta "servico $($i.Nome) nao existe mais; nada a restaurar"; $script:itemNaoRestaurado=$true; $script:itemSemVolta=$true; return}
       if($PSCmdlet.ShouldProcess($i.Nome,"StartType=$($i.StartType), Status=$($i.Status)")){
         $delayedDesejado=$null
         if((@($i.PSObject.Properties.Name) -contains 'DelayedAutostart') -and $null -ne $i.DelayedAutostart){
@@ -790,10 +839,10 @@ function RestaurarItemBloco{
         } elseif($i.StartType -in 'Manual','Disabled'){
           Set-Service $i.Nome -StartupType $i.StartType -ErrorAction Stop
           if((Get-Service $i.Nome -ErrorAction Stop).StartType -ne $i.StartType){throw 'StartType nao conferiu'}
-        } else { Aviso "servico $($i.Nome): StartType $($i.StartType) nao da para restaurar automaticamente"; $script:itemNaoRestaurado=$true }
+        } else { AvisoSemVolta "servico $($i.Nome): StartType $($i.StartType) nao da para restaurar automaticamente"; $script:itemNaoRestaurado=$true; $script:itemSemVolta=$true }
         if($i.Status -eq 'Running'){ Start-Service $i.Nome -ErrorAction Stop }
         elseif($i.Status -eq 'Stopped'){ Stop-Service $i.Nome -Force -ErrorAction Stop }
-        else{ Aviso "servico $($i.Nome): status $($i.Status) nao da para restaurar automaticamente"; $script:itemNaoRestaurado=$true }
+        else{ AvisoSemVolta "servico $($i.Nome): status $($i.Status) nao da para restaurar automaticamente"; $script:itemNaoRestaurado=$true; $script:itemSemVolta=$true }
         $statusAtual=(Get-Service $i.Nome -ErrorAction Stop).Status
         if($i.Status -in 'Running','Stopped' -and $statusAtual -ne $i.Status){throw "servico ficou $statusAtual"}
         if($i.Status -eq 'Running' -and (@($i.PSObject.Properties.Name) -contains 'Dependentes') -and $i.Dependentes){
@@ -818,7 +867,7 @@ function RestaurarItemBloco{
         else{ Enable-ScheduledTask -TaskName $nomeT -TaskPath $pastaT -ErrorAction Stop|Out-Null }
         $estado=(Get-ScheduledTask -TaskName $nomeT -TaskPath $pastaT -ErrorAction Stop).State
         if(($i.Estado -eq 'Disabled') -ne ($estado -eq 'Disabled')){throw "tarefa ficou $estado"}
-        if($i.Estado -notin 'Ready','Disabled'){Aviso "tarefa $($i.Caminho): estado $($i.Estado) nao da para restaurar automaticamente (ficou $estado)"; $script:itemNaoRestaurado=$true}
+        if($i.Estado -notin 'Ready','Disabled'){AvisoSemVolta "tarefa $($i.Caminho): estado $($i.Estado) nao da para restaurar automaticamente (ficou $estado)"; $script:itemNaoRestaurado=$true; $script:itemSemVolta=$true}
         else{Write-Host "[restaurado] tarefa $($i.Caminho): $estado"}
       } else { Write-Host "[simulacao] restauraria tarefa $($i.Caminho)"; $script:simulados++ }
     }
@@ -826,15 +875,30 @@ function RestaurarItemBloco{
       $script:teveEnergia=$true
       if($PSCmdlet.ShouldProcess('plano de energia',"Ativar $($i.Guid)")){
         & $script:exePowercfg /setactive $i.Guid | Out-Null
-        if($LASTEXITCODE -ne 0){throw "powercfg /setactive (codigo $LASTEXITCODE)"}
-        if(((& $script:exePowercfg /getactivescheme) -join ' ') -notmatch [regex]::Escape($i.Guid)){throw 'plano nao ficou ativo'}
-        Write-Host "[restaurado] plano de energia $($i.Guid)"
+        if($LASTEXITCODE -ne 0){
+          # Plano original apagado: fallback declarado para o
+          # Equilibrado conhecido, em vez de Falha eterna. Se o
+          # plano existe mas nao ativou, e falha restauravel.
+          $planosLista=(& $script:exePowercfg /list) -join ' '
+          if($planosLista -match [regex]::Escape($i.Guid)){throw "powercfg /setactive (codigo $LASTEXITCODE)"}
+          $guidEquilibrado='381b4222-f694-41f0-9685-ff5bb260df2e'
+          & $script:exePowercfg /setactive $guidEquilibrado | Out-Null
+          if($LASTEXITCODE -ne 0){throw "powercfg /setactive do plano original e do Equilibrado (codigo $LASTEXITCODE)"}
+          if(((& $script:exePowercfg /getactivescheme) -join ' ') -notmatch [regex]::Escape($guidEquilibrado)){throw 'plano Equilibrado (fallback) nao ficou ativo'}
+          $script:planoRestauradoGuid=$guidEquilibrado
+          AvisoSemVolta (Msg "plano de energia original $($i.Guid) nao existe mais (apagado); ativei o Equilibrado ($guidEquilibrado) como fallback declarado" "original power plan $($i.Guid) no longer exists (deleted); activated Balanced ($guidEquilibrado) as the declared fallback" "el plan de energia original $($i.Guid) ya no existe (eliminado); active Equilibrado ($guidEquilibrado) como alternativa declarada")
+          $script:itemNaoRestaurado=$true; $script:itemSemVolta=$true
+        } else {
+          if(((& $script:exePowercfg /getactivescheme) -join ' ') -notmatch [regex]::Escape($i.Guid)){throw 'plano nao ficou ativo'}
+          $script:planoRestauradoGuid=$i.Guid.ToLowerInvariant()
+          Write-Host "[restaurado] plano de energia $($i.Guid)"
+        }
       } else { Write-Host "[simulacao] ativaria o plano $($i.Guid)"; $script:simulados++ }
     }
     'AdaptadorProp'{
       if(-not $i.Existia){
-        Aviso "propriedade $($i.Keyword) de $($i.Adaptador) nao existia antes e nao da para remover a propriedade gravada pelo bloco: valor atual mantido, item nao contado como restaurado e backup mantido"
-        $script:itemNaoRestaurado=$true; return
+        AvisoSemVolta "propriedade $($i.Keyword) de $($i.Adaptador) nao existia antes e nao da para remover a propriedade gravada pelo bloco: valor atual mantido, item sem volta automatica"
+        $script:itemNaoRestaurado=$true; $script:itemSemVolta=$true; return
       }
       if((@($i.PSObject.Properties.Name) -contains 'InterfaceGuid') -and $i.InterfaceGuid){
         $guidAtualProp=(Get-NetAdapter -Name $i.Adaptador -ErrorAction Stop).InterfaceGuid.ToString().Trim('{}')
@@ -844,7 +908,7 @@ function RestaurarItemBloco{
         }
       }
       if($PSCmdlet.ShouldProcess("$($i.Adaptador) $($i.Keyword)","Restaurar = $($i.ValorAnterior)")){
-        $valores=@($i.ValorAnterior.Split(',')|ForEach-Object{[int]$_})
+        $valores=@($i.ValorAnterior.Split(',')|ForEach-Object{if([long]$_ -gt 2147483647){[uint32]$_}else{[int]$_}}) 
         Set-NetAdapterAdvancedProperty -Name $i.Adaptador -RegistryKeyword $i.Keyword -RegistryValue $valores -ErrorAction Stop
         $lido=(Get-NetAdapterAdvancedProperty -Name $i.Adaptador -RegistryKeyword $i.Keyword -ErrorAction Stop).RegistryValue
         if((@($lido) -join ',') -ne $i.ValorAnterior){throw 'propriedade nao conferiu depois de gravar'}
@@ -930,8 +994,8 @@ function RestaurarItemBloco{
         if((@($i.PSObject.Properties.Name) -contains $campoEnergia) -and $null -ne $i.$campoEnergia){$temValorEnergia=$true}
       }
       if(-not $temValorEnergia){
-        Aviso "energia do adaptador $($i.Adaptador): backup sem nenhum valor (todos nulos), nada a restaurar; item nao contado como restaurado e backup mantido"
-        $script:itemNaoRestaurado=$true; return
+        AvisoSemVolta "energia do adaptador $($i.Adaptador): backup sem nenhum valor (todos nulos), nada a restaurar; item sem volta automatica"
+        $script:itemNaoRestaurado=$true; $script:itemSemVolta=$true; return
       }
       if($PSCmdlet.ShouldProcess($i.Adaptador,'Restaurar energia do adaptador')){
         foreach($campoEnergia in 'WakeOnMagicPacket','WakeOnPattern','DeviceSleepOnDisconnect','SelectiveSuspend'){
@@ -1007,32 +1071,38 @@ if(-not $WhatIfPreference){ExigirAdminScript}
 $backupGpeditExplicito=[bool]$Backup
 $backupBlocosExplicito=[bool]$BackupBlocos
 if (-not $Backup) { $Backup = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'winposchet\backup-gpedit.json' }
-if (-not $BackupBlocos) { $BackupBlocos = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'winposchet\backup-blocos.json' }
+if (-not $BackupBlocos) { $BackupBlocos = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'winposchet\blocks-backup.json' }
+# Lock entre processos do ler-restaurar-consumir ate o fim: bloco
+# aplicando ao mesmo tempo espera (120s) ou o Desfazer falha
+# fechado sem mexer. Simulacao (-WhatIf) nao pega o lock.
+if(-not $WhatIfPreference){
+  try{AdquirirLockBackup}catch{Write-Host "ERRO: $($_.Exception.Message). Nada foi alterado." -ForegroundColor Red; exit 1}
+}
 try{$temGpedit = ExisteArquivo $Backup; $temBlocos = ExisteArquivo $BackupBlocos}
-catch{Write-Host "ERRO: nao consegui conferir os backups ($($_.Exception.Message)). Nada foi alterado." -ForegroundColor Red; exit 1}
+catch{Write-Host "ERRO: nao consegui conferir os backups ($($_.Exception.Message)). Nada foi alterado." -ForegroundColor Red; LiberarLockBackup; exit 1}
 if ($backupGpeditExplicito -and -not $temGpedit) {
-    Write-Host "ERRO: backup nao encontrado em $Backup." -ForegroundColor Red; exit 1
+    Write-Host "ERRO: backup nao encontrado em $Backup." -ForegroundColor Red; LiberarLockBackup; exit 1
 }
 if ($backupBlocosExplicito -and -not $temBlocos) {
-    Write-Host "ERRO: backup dos blocos nao encontrado em $BackupBlocos." -ForegroundColor Red; exit 1
+    Write-Host "ERRO: backup dos blocos nao encontrado em $BackupBlocos." -ForegroundColor Red; LiberarLockBackup; exit 1
 }
 if (-not $temGpedit -and -not $temBlocos) {
-    Write-Host "ERRO: nenhum backup encontrado ($Backup nem $BackupBlocos). Aplique algum bloco antes de desfazer." -ForegroundColor Red; exit 1
+    Write-Host "ERRO: nenhum backup encontrado ($Backup nem $BackupBlocos). Aplique algum bloco antes de desfazer." -ForegroundColor Red; LiberarLockBackup; exit 1
 }
 # Valida os dois arquivos inteiros antes de mexer em qualquer valor.
 $itens=@()
 if ($temGpedit) {
     $erroBk = ValidarBackupGpedit $Backup $script:politicasGpeditEsperadas
-    if ($erroBk) { Write-Host "ERRO: backup gpedit invalido ($erroBk). Nada foi alterado." -ForegroundColor Red; exit 1 }
+    if ($erroBk) { Write-Host "ERRO: backup gpedit invalido ($erroBk). Nada foi alterado." -ForegroundColor Red; LiberarLockBackup; exit 1 }
     # Mesmo conteudo ja validado, sem reler o arquivo.
     $itens = @($script:itensGpeditValidados)
-    if($itens.Count -ne $script:politicasGpeditEsperadas.Count){Write-Host (Msg 'ERRO: backup gpedit validado inconsistente. Nada foi alterado.' 'ERROR: validated gpedit backup is inconsistent. Nothing was changed.' 'ERROR: el backup de gpedit validado es inconsistente. Nada se cambio.') -ForegroundColor Red; exit 1}
+    if($itens.Count -ne $script:politicasGpeditEsperadas.Count){Write-Host (Msg 'ERRO: backup gpedit validado inconsistente. Nada foi alterado.' 'ERROR: validated gpedit backup is inconsistent. Nothing was changed.' 'ERROR: el backup de gpedit validado es inconsistente. Nada se cambio.') -ForegroundColor Red; LiberarLockBackup; exit 1}
     Write-Host "Restaurando gpedit de: $Backup"
 }
 $script:itensBlocos=@()
 if ($temBlocos) {
     $erroBlocos = ValidarBackupBlocos $BackupBlocos
-    if ($erroBlocos) { Write-Host "ERRO: backup dos blocos invalido ($erroBlocos). Nada foi alterado." -ForegroundColor Red; exit 1 }
+    if ($erroBlocos) { Write-Host "ERRO: backup dos blocos invalido ($erroBlocos). Nada foi alterado." -ForegroundColor Red; LiberarLockBackup; exit 1 }
     Write-Host "Restaurando blocos 2 a 8 de: $BackupBlocos"
 }
 
@@ -1051,13 +1121,13 @@ if($script:itensBlocos.Count -gt 0){
   }
 }
 if($itens.Count -gt 0){Write-Host (Msg "Itens do backup gpedit que serao restaurados: $($itens.Count) politica(s)." "Gpedit backup items that will be restored: $($itens.Count) policy(ies)." "Elementos de la copia gpedit que se restauraran: $($itens.Count) politica(s).")}
-$ok = 0; $script:simulados = 0; $script:notas = 0; $script:naoRestaurados = 0; $script:teveEnergia = $false
+$ok = 0; $script:simulados = 0; $script:notas = 0; $script:naoRestaurados = 0; $script:naoRestauradosSemVolta = 0; $script:teveEnergia = $false
 foreach ($i in $script:itensBlocos) {
     try {
         $antes=$script:simulados
-        $script:itemNaoRestaurado=$false
+        $script:itemNaoRestaurado=$false; $script:itemSemVolta=$false
         RestaurarItemBloco $i
-        if ($script:itemNaoRestaurado) { $script:naoRestaurados++ }
+        if ($script:itemNaoRestaurado) { $script:naoRestaurados++; if($script:itemSemVolta){$script:naoRestauradosSemVolta++} }
         elseif ($i.Tipo -ne 'Nota' -and $script:simulados -eq $antes) { $ok++ }
     } catch { Falha "blocos $($i.Chave) : $($_.Exception.Message)" }
 }
@@ -1069,9 +1139,9 @@ foreach ($i in $itens) {
             Aviso "conta de administrador diferente da sessao: $desc nao restaurado (iria para o perfil do administrador); backup mantido"
             $script:naoRestaurados++; continue
         }
-        if ($i.Nome -eq 'NoAutoUpdate' -and $i.Existia -and [long]$i.ValorAnterior -eq 1) {
-            Aviso (Msg 'DESTAQUE: o backup pede NoAutoUpdate=1 (Windows Update automatico DESLIGADO); nao restaurei esse valor por seguranca e o backup fica mantido. Se era intencional, ajuste manualmente na Politica de Grupo.' 'HIGHLIGHT: the backup asks for NoAutoUpdate=1 (automatic Windows Update OFF); I did not restore that value for safety and the backup is kept. If that was intentional, set it manually in Group Policy.' 'DESTAQUE: el backup pide NoAutoUpdate=1 (Windows Update automatico DESACTIVADO); no restaure ese valor por seguridad y el backup se conserva. Si era intencional, ajustelo manualmente en la Politica de grupo.')
-            $script:naoRestaurados++; continue
+        if ($i.Nome -eq 'NoAutoUpdate' -and $i.Existia -and [long]$i.ValorAnterior -ne 0) {
+            AvisoSemVolta (Msg "DESTAQUE: o backup pede NoAutoUpdate=$($i.ValorAnterior) (Windows Update automatico DESLIGADO); nao restaurei esse valor por seguranca. Se era intencional, ajuste manualmente na Politica de Grupo. Item sem volta automatica." "HIGHLIGHT: the backup asks for NoAutoUpdate=$($i.ValorAnterior) (automatic Windows Update OFF); I did not restore that value for safety. If that was intentional, set it manually in Group Policy. No-automatic-rollback item." "DESTAQUE: el backup pide NoAutoUpdate=$($i.ValorAnterior) (Windows Update automatico DESACTIVADO); no restaure ese valor por seguridad. Si era intencional, ajustelo manualmente en la Politica de grupo. Elemento sin vuelta automatica.")
+            $script:naoRestaurados++; $script:naoRestauradosSemVolta++; continue
         }
         if ($i.Existia) {
             $valor = if ([long]$i.ValorAnterior -gt 2147483647) {
@@ -1104,20 +1174,47 @@ if ($WhatIfPreference -and $script:falhas.Count -eq 0) {
     exit 0
 }
 if ($script:teveEnergia -and -not $WhatIfPreference) {
-    # Reaplica o plano atual para os ajustes de energia restaurados
-    # valerem sem precisar trocar de plano/reiniciar.
-    & $script:exePowercfg /setactive scheme_current | Out-Null
-    if ($LASTEXITCODE -ne 0) { Falha "powercfg /setactive scheme_current no fim do Desfazer (codigo $LASTEXITCODE)" }
+    # Os valores AC/DC voltaram no GUID do plano dono deles; so
+    # valem com esse plano ativo. Reativa o plano restaurado (ou o
+    # unico dono dos valores, quando nao ha item PlanoEnergia) em
+    # vez de reaplicar scheme_current cegamente; dono diferente do
+    # ativo ganha Nota explicando que vale ao trocar de plano.
+    $guidAtivoEnergia=$null
+    $saidaAtivoEnergia=(& $script:exePowercfg /getactivescheme) -join ' '
+    if($LASTEXITCODE -eq 0 -and $saidaAtivoEnergia -match '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'){$guidAtivoEnergia=$Matches[0].ToLowerInvariant()}
+    $guidAlvoEnergia=$script:planoRestauradoGuid
+    if(-not $guidAlvoEnergia -and $script:planosEnergiaValores.Count -eq 1){
+        $guidAlvoEnergia=@($script:planosEnergiaValores.Keys)[0]
+    }
+    if($guidAlvoEnergia -and $guidAtivoEnergia -ne $guidAlvoEnergia){
+        & $script:exePowercfg /setactive $guidAlvoEnergia | Out-Null
+        if($LASTEXITCODE -ne 0){ Falha "powercfg /setactive $guidAlvoEnergia (plano dono dos valores restaurados) no fim do Desfazer (codigo $LASTEXITCODE)" }
+        else{
+            $guidAtivoEnergia=$guidAlvoEnergia
+            Nota (Msg "plano de energia $guidAlvoEnergia reativado para os valores AC/DC restaurados valerem." "power plan $guidAlvoEnergia reactivated so the restored AC/DC values take effect." "plan de energia $guidAlvoEnergia reactivado para que los valores AC/DC restaurados surtan efecto.")
+        }
+    } else {
+        & $script:exePowercfg /setactive scheme_current | Out-Null
+        if ($LASTEXITCODE -ne 0) { Falha "powercfg /setactive scheme_current no fim do Desfazer (codigo $LASTEXITCODE)" }
+    }
+    foreach($guidValores in @($script:planosEnergiaValores.Keys)){
+        if($guidAtivoEnergia -and $guidValores -ne $guidAtivoEnergia){
+            Nota (Msg "valores AC/DC restaurados no plano $guidValores, que nao e o ativo ($guidAtivoEnergia): eles valem quando esse plano for ativado." "AC/DC values restored in plan $guidValores, which is not the active one ($guidAtivoEnergia): they take effect when that plan is activated." "valores AC/DC restaurados en el plan $guidValores, que no es el activo ($guidAtivoEnergia): surten efecto cuando ese plan se active.")
+        }
+    }
 }
 if ($temGpedit -and -not $WhatIfPreference) {
     $gp = RodarGpupdateComTimeout 120
     if ($gp -ne 0) { Falha "gpupdate /force (retorno $gp)" }
 }
-# Backup consumido apos desfazer com sucesso: o arquivo padrao sai de
-# cena para nao reaplicar um estado antigo depois. Com item nao
-# restaurado o backup fica (tentar de novo/manual); backup passado por
-# parametro nunca e apagado por aqui.
-if (-not $WhatIfPreference -and $script:falhas.Count -eq 0 -and $script:naoRestaurados -eq 0 -and $script:notas -eq 0) {
+# Backup consumido apos desfazer: o arquivo padrao sai de cena para
+# nao reaplicar um estado antigo depois. So item RESTAURAVEL nao
+# restaurado (ou aviso fora dos sem-volta) mantem o backup para
+# tentar de novo; notas/sem-volta ja mostrados nao seguram o
+# backup nem o exit para sempre. Backup por parametro nunca apaga.
+$naoRestauradosRestauraveis=$script:naoRestaurados-$script:naoRestauradosSemVolta
+$consumiuBackup=$false
+if (-not $WhatIfPreference -and $script:falhas.Count -eq 0 -and $naoRestauradosRestauraveis -eq 0 -and $script:avisos.Count -le $script:avisosSemVolta) {
     foreach($parBk in @(@($temGpedit,$backupGpeditExplicito,$Backup),@($temBlocos,$backupBlocosExplicito,$BackupBlocos))){
         if(-not $parBk[0]){continue}
         if($parBk[1]){Nota "backup explicito mantido em $($parBk[2]) (nao apagado)"; continue}
@@ -1126,18 +1223,24 @@ if (-not $WhatIfPreference -and $script:falhas.Count -eq 0 -and $script:naoResta
             if($fiBk.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'o backup virou um link'}
             Remove-Item $parBk[2] -Force -ErrorAction Stop
             if(ExisteArquivo $parBk[2]){throw 'o backup continua existindo'}
+            $consumiuBackup=$true
             Nota (Msg "Backup consumido e removido: $($parBk[2])" "Backup consumed and removed: $($parBk[2])" "Copia consumida y eliminada: $($parBk[2])")
         }catch{Falha "restaurado, mas nao consegui remover o backup $($parBk[2]) ($($_.Exception.Message)); apague manualmente para nao reaplicar o estado antigo"}
     }
-} elseif (-not $WhatIfPreference -and ($script:naoRestaurados -gt 0 -or $script:notas -gt 0)) {
-    Nota (Msg 'backup mantido: ha item(ns) nao restaurado(s) ou nota(s) sem volta automatica, para tentar de novo ou restaurar manualmente' 'backup kept: there are unrestored item(s) or note(s) with no automatic rollback, to retry or restore manually' 'backup conservado: hay elemento(s) no restaurado(s) o nota(s) sin vuelta automatica, para reintentar o restaurar manualmente')
+} elseif (-not $WhatIfPreference -and ($naoRestauradosRestauraveis -gt 0 -or $script:avisos.Count -gt $script:avisosSemVolta)) {
+    Nota (Msg 'backup mantido: ha item(ns) restauravel(is) nao restaurado(s), para tentar de novo ou restaurar manualmente' 'backup kept: there are restorable item(s) not restored, to retry or restore manually' 'backup conservado: hay elemento(s) restaurable(s) no restaurado(s), para reintentar o restaurar manualmente')
 }
 if ($script:falhas.Count -gt 0) {
     Write-Host (Msg "Desfazer terminou com $($script:falhas.Count) falha(s): $ok de $totalItens item(ns) ok, $($script:naoRestaurados) nao restaurado(s). Veja as linhas FALHA acima." "Undo finished with $($script:falhas.Count) failure(s): $ok of $totalItens item(s) ok, $($script:naoRestaurados) not restored. See the FAILED lines above." "Deshacer termino con $($script:falhas.Count) fallo(s): $ok de $totalItens elemento(s) ok, $($script:naoRestaurados) no restaurado(s). Vea las lineas FALLO arriba.") -ForegroundColor Red
-    exit 1
+    LiberarLockBackup; exit 1
 }
-if ($script:avisos.Count -gt 0 -or $script:naoRestaurados -gt 0 -or $script:notas -gt 0) {
-    Write-Host (Msg "Desfazer terminou com $($script:avisos.Count) aviso(s): $ok de $totalItens item(ns) restaurado(s)/removido(s), $($script:naoRestaurados) nao restaurado(s), $($script:notas) nota(s) sem volta automatica (veja [nota] acima). Nem tudo voltou; reinicie o PC quando quiser." "Undo finished with $($script:avisos.Count) warning(s): $ok of $totalItens item(s) restored/removed, $($script:naoRestaurados) not restored, $($script:notas) note(s) with no automatic undo (see [nota] above). Not everything is back; restart the PC when you like." "Deshacer termino con $($script:avisos.Count) aviso(s): $ok de $totalItens elemento(s) restaurado(s)/eliminado(s), $($script:naoRestaurados) no restaurado(s), $($script:notas) nota(s) sin vuelta automatica (vea [nota] arriba). No todo volvio; reinicie la PC cuando quiera.") -ForegroundColor Yellow
-    exit 2
+if ($naoRestauradosRestauraveis -gt 0 -or $script:avisos.Count -gt $script:avisosSemVolta) {
+    Write-Host (Msg "Desfazer terminou com $($script:avisos.Count) aviso(s): $ok de $totalItens item(ns) restaurado(s)/removido(s), $naoRestauradosRestauraveis restauravel(is) nao restaurado(s), $($script:naoRestauradosSemVolta) sem volta automatica, $($script:notas) nota(s) (veja acima). Backup mantido; reinicie o PC quando quiser." "Undo finished with $($script:avisos.Count) warning(s): $ok of $totalItens item(s) restored/removed, $naoRestauradosRestauraveis restorable not restored, $($script:naoRestauradosSemVolta) with no automatic rollback, $($script:notas) note(s) (see above). Backup kept; restart the PC when you like." "Deshacer termino con $($script:avisos.Count) aviso(s): $ok de $totalItens elemento(s) restaurado(s)/eliminado(s), $naoRestauradosRestauraveis restaurable(s) no restaurado(s), $($script:naoRestauradosSemVolta) sin vuelta automatica, $($script:notas) nota(s) (vea arriba). Backup conservado; reinicie la PC cuando quiera.") -ForegroundColor Yellow
+    LiberarLockBackup; exit 2
+}
+if ($script:notas -gt 0 -or $script:naoRestauradosSemVolta -gt 0) {
+    Write-Host (Msg "Pronto: $ok de $totalItens item(ns) restaurado(s)/removido(s); tudo restauravel foi restaurado. Restaram $($script:notas) nota(s) e $($script:naoRestauradosSemVolta) item(ns) sem volta automatica (veja acima)$(if($consumiuBackup){'; backup consumido, nao repete na proxima execucao'}). Reinicie o PC quando quiser." "Done: $ok of $totalItens item(s) restored/removed; everything restorable was restored. $($script:notas) note(s) and $($script:naoRestauradosSemVolta) item(s) with no automatic rollback remain (see above)$(if($consumiuBackup){'; backup consumed, it will not repeat next run'}). Restart the PC when you like." "Listo: $ok de $totalItens elemento(s) restaurado(s)/eliminado(s); todo lo restaurable fue restaurado. Quedan $($script:notas) nota(s) y $($script:naoRestauradosSemVolta) elemento(s) sin vuelta automatica (vea arriba)$(if($consumiuBackup){'; backup consumido, no se repite en la proxima ejecucion'}). Reinicie la PC cuando quiera.") -ForegroundColor Green
+    LiberarLockBackup; exit 0
 }
 Write-Host (Msg "Pronto: $ok de $totalItens item(ns) restaurado(s)/removido(s). Reinicie o PC quando quiser para tudo voltar ao normal." "Done: $ok of $totalItens item(s) restored/removed. Restart the PC when you like for everything to go back to normal." "Listo: $ok de $totalItens elemento(s) restaurado(s)/eliminado(s). Reinicie la PC cuando quiera para que todo vuelva a la normalidad.") -ForegroundColor Green
+LiberarLockBackup

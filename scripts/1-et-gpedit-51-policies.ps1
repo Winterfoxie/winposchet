@@ -1,6 +1,6 @@
 <#
   winposchet audit script - 1. ET gpedit (51 policies)
-  Extracted line by line from the current app (v2.1.9) command blocks.
+  Extracted line by line from the current app (v2.1.15) command blocks.
   Runs 100% locally, needs no internet and sends nothing anywhere.
   Run in PowerShell as administrator. It records the original values
   it touches (backup JSON in %AppData%\winposchet) before changing
@@ -25,7 +25,7 @@ if($script:idioma -notin 'pt','en','es'){
   $script:idioma='en'
   try{
     foreach($pastaCfgIdioma in 'winposchet','winposche'){
-      $cfgIdioma=Join-Path ([Environment]::GetFolderPath('ApplicationData')) "$pastaCfgIdioma\config-v2.txt"
+      $cfgIdioma=Join-Path ([Environment]::GetFolderPath('ApplicationData')) "$pastaCfgIdioma\settings-v2.txt"
       if(-not [IO.File]::Exists($cfgIdioma)){continue}
       $fiCfg=Get-Item $cfgIdioma -Force -ErrorAction Stop
       if($fiCfg.Length -le 65536 -and -not($fiCfg.Attributes -band [IO.FileAttributes]::ReparsePoint)){
@@ -39,7 +39,7 @@ if($script:idioma -notin 'pt','en','es'){
 function Msg($pt,$en,$es){if($script:idioma -eq 'en'){return $en}; if($script:idioma -eq 'es'){return $es}; return $pt}
 function TraduzirLog($m){
   if($script:idioma -eq 'pt' -or -not $m){return $m}
-  foreach($par in @(@('conta de administrador diferente da conta da sessao','administrator account different from the session account','cuenta de administrador distinta de la cuenta de la sesion'),@('conta de administrador diferente da sessao','administrator account different from the session','cuenta de administrador distinta de la sesion'),@('o backup vai para o perfil do administrador','the backup goes to the administrator profile','el backup va al perfil del administrador'),@('iriam para o perfil do administrador','would go to the administrator profile','irian al perfil del administrador'),@('itens HKCU recusados','HKCU items refused','elementos HKCU rechazados'),@('rode elevando a sua propria conta','run it elevating your own account','ejecutalo elevando tu propia cuenta'),@('nao para o seu','not to yours','no al tuyo'),@('tem dependente(s) rodando fora da lista de restauracao','has dependent(s) running outside the restore list','tiene dependiente(s) en ejecucion fuera de la lista de restauracion'),@('nao serao religados automaticamente','will not be restarted automatically','no se reiniciaran automaticamente'),@('so o tipo de inicializacao foi ajustado','only the startup type was adjusted','solo se ajusto el tipo de inicio'),@('ajuste de energia nao existe neste PC/plano','power setting does not exist on this PC/plan','el ajuste de energia no existe en esta PC/plan'),@('nao existe neste Windows: nada a desligar','does not exist on this Windows: nothing to disable','no existe en este Windows: nada que desactivar'),@('nao existe neste Windows','does not exist on this Windows','no existe en este Windows'),@('nao consegui remover o item de backup recem-criado','could not remove the newly created backup item','no pude quitar el elemento de backup recien creado'),@('gravada, mas nao consegui conferir','written, but could not verify','guardada, pero no pude verificar'),@('placa nao aceita','adapter does not accept it','la tarjeta no lo acepta'),@('depois de gravar','after writing','despues de guardar'),@('tem link/junction em algum componente: nao limpei, para nao apagar fora da pasta','has a link/junction in some component: not cleaned, to avoid deleting outside the folder','tiene un enlace/junction en algun componente: no se limpio, para no borrar fuera de la carpeta'),@('nao e uma pasta: nao limpei','is not a folder: not cleaned','no es una carpeta: no se limpio'),@('backup explicito mantido em ','explicit backup kept in ','backup explicito conservado en '),@('pede reiniciar para valer','asks for a restart to take effect','pide reiniciar para surtir efecto'),@('nao encontrado em ','not found in ','no encontrado en '),@('nao voltou a rodar','did not run again','no volvio a ejecutarse'),@('nao foi possivel','was not possible','no fue posible'),@('nao consegui','could not','no pude'),@('nao conferiu','did not verify','no verifico'),@('nao aplicado','not applied','no aplicado'),@('nao aplicada','not applied','no aplicada'),@('nao ficou','did not become','no quedo'),@('nao parou','did not stop','no se detuvo'),@('nao limpo','not cleaned','no se limpio'),@('(nao apagado)','(not deleted)','(no borrado)'),@('propriedade ','property ','propiedad '),@('servico ','service ','servicio '),@('tarefa ','task ','tarea '),@('conferir ','verify ','verificar '),@('codigo ','exit code ','codigo '),@('esperado','expected','esperado'),@('ficou ','stayed ','quedo '))){$m=$m.Replace($par[0],$(if($script:idioma -eq 'es'){$par[2]}else{$par[1]}))}
+  foreach($par in @(@('valor original nao restauravel com seguranca','original value not safely restorable','valor original no restaurable con seguridad'),@('item pulado, sem mexer nele','item skipped, left untouched','elemento omitido, sin tocarlo'),@('outro bloco/Desfazer esta usando o backup ha mais de 120s','another block/Undo has been using the backup for over 120s','otro bloque/Deshacer esta usando el backup desde hace mas de 120s'),@('nao consegui abrir o lock do backup','could not open the backup lock','no pude abrir el bloqueo del backup'),@('nao consegui esperar o lock do backup','could not wait for the backup lock','no pude esperar el bloqueo del backup'),@('conta de administrador diferente da conta da sessao','administrator account different from the session account','cuenta de administrador distinta de la cuenta de la sesion'),@('conta de administrador diferente da sessao','administrator account different from the session','cuenta de administrador distinta de la sesion'),@('o backup vai para o perfil do administrador','the backup goes to the administrator profile','el backup va al perfil del administrador'),@('iriam para o perfil do administrador','would go to the administrator profile','irian al perfil del administrador'),@('itens HKCU recusados','HKCU items refused','elementos HKCU rechazados'),@('rode elevando a sua propria conta','run it elevating your own account','ejecutalo elevando tu propia cuenta'),@('nao para o seu','not to yours','no al tuyo'),@('tem dependente(s) rodando fora da lista de restauracao','has dependent(s) running outside the restore list','tiene dependiente(s) en ejecucion fuera de la lista de restauracion'),@('nao serao religados automaticamente','will not be restarted automatically','no se reiniciaran automaticamente'),@('so o tipo de inicializacao foi ajustado','only the startup type was adjusted','solo se ajusto el tipo de inicio'),@('ajuste de energia nao existe neste PC/plano','power setting does not exist on this PC/plan','el ajuste de energia no existe en esta PC/plan'),@('nao existe neste Windows: nada a desligar','does not exist on this Windows: nothing to disable','no existe en este Windows: nada que desactivar'),@('nao existe neste Windows','does not exist on this Windows','no existe en este Windows'),@('nao consegui remover o item de backup recem-criado','could not remove the newly created backup item','no pude quitar el elemento de backup recien creado'),@('gravada, mas nao consegui conferir','written, but could not verify','guardada, pero no pude verificar'),@('placa nao aceita','adapter does not accept it','la tarjeta no lo acepta'),@('depois de gravar','after writing','despues de guardar'),@('tem link/junction em algum componente: nao limpei, para nao apagar fora da pasta','has a link/junction in some component: not cleaned, to avoid deleting outside the folder','tiene un enlace/junction en algun componente: no se limpio, para no borrar fuera de la carpeta'),@('nao e uma pasta: nao limpei','is not a folder: not cleaned','no es una carpeta: no se limpio'),@('backup explicito mantido em ','explicit backup kept in ','backup explicito conservado en '),@('pede reiniciar para valer','asks for a restart to take effect','pide reiniciar para surtir efecto'),@('nao encontrado em ','not found in ','no encontrado en '),@('nao voltou a rodar','did not run again','no volvio a ejecutarse'),@('nao foi possivel','was not possible','no fue posible'),@('nao consegui','could not','no pude'),@('nao conferiu','did not verify','no verifico'),@('nao aplicado','not applied','no aplicado'),@('nao aplicada','not applied','no aplicada'),@('nao ficou','did not become','no quedo'),@('nao parou','did not stop','no se detuvo'),@('nao limpo','not cleaned','no se limpio'),@('(nao apagado)','(not deleted)','(no borrado)'),@('propriedade ','property ','propiedad '),@('servico ','service ','servicio '),@('tarefa ','task ','tarea '),@('conferir ','verify ','verificar '),@('codigo ','exit code ','codigo '),@('esperado','expected','esperado'),@('ficou ','stayed ','quedo '))){$m=$m.Replace($par[0],$(if($script:idioma -eq 'es'){$par[2]}else{$par[1]}))}
   return $m
 }
 $script:falhas=@(); $script:avisos=@()
@@ -112,6 +112,48 @@ function LerJsonSeguro($arq){
   if([string]::IsNullOrWhiteSpace($raw)){throw 'arquivo vazio'}
   return ,($raw|ConvertFrom-Json -ErrorAction Stop)
 }
+# Lock entre processos em torno de carregar-alterar-salvar o backup
+# JSON (sem ele, dois blocos/Desfazer ao mesmo tempo regravavam o
+# arquivo inteiro e o ultimo apagava os itens do outro). Mutex
+# nomeado Local\winposchet-backup: mesma sessao basta (scripts
+# elevados rodam na sessao do usuario) e evita ACL de Global\.
+# Conta de administrador diferente pode nao conseguir abrir o mutex
+# criado por outra conta (a regra abaixo libera Administradores);
+# se nao abrir/esperar em 120s, falha fechado sem mexer em nada.
+# Mutex abandonado (processo morreu com o lock) conta como adquirido.
+$script:bkMutex=$null; $script:bkMutexDepth=0
+function AdquirirLockBackup{
+  if($script:bkMutexDepth -gt 0){$script:bkMutexDepth++; return}
+  $mutexNovo=$null
+  try{
+    $segMutex=New-Object Threading.MutexSecurity
+    $regraMutex=New-Object Threading.MutexAccessRule((New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')),([Threading.MutexRights]::Synchronize -bor [Threading.MutexRights]::Modify),'Allow')
+    $segMutex.AddAccessRule($regraMutex)
+    $criadoMutex=$false
+    $mutexNovo=New-Object Threading.Mutex($false,'Local\winposchet-backup',[ref]$criadoMutex,$segMutex)
+  }catch{
+    try{$mutexNovo=New-Object Threading.Mutex($false,'Local\winposchet-backup')}
+    catch{throw "nao consegui abrir o lock do backup: $($_.Exception.Message); nada foi alterado"}
+  }
+  $adquirido=$false
+  try{$adquirido=$mutexNovo.WaitOne(120000)}
+  catch [Threading.AbandonedMutexException]{$adquirido=$true}
+  catch{try{$mutexNovo.Dispose()}catch{}; throw "nao consegui esperar o lock do backup: $($_.Exception.Message); nada foi alterado"}
+  if(-not $adquirido){try{$mutexNovo.Dispose()}catch{}; throw 'outro bloco/Desfazer esta usando o backup ha mais de 120s; nada foi alterado, tente de novo'}
+  $script:bkMutex=$mutexNovo; $script:bkMutexDepth=1
+}
+function LiberarLockBackup{
+  if($script:bkMutexDepth -le 0){return}
+  $script:bkMutexDepth--
+  if($script:bkMutexDepth -gt 0){return}
+  try{$script:bkMutex.ReleaseMutex()}catch{}
+  try{$script:bkMutex.Dispose()}catch{}
+  $script:bkMutex=$null
+}
+function ComLockBackup($acao){
+  AdquirirLockBackup
+  try{& $acao}finally{LiberarLockBackup}
+}
 # Escrita atomica: temporario com nome aleatorio (GUID) na mesma pasta,
 # criado com CreateNew (link plantado no nome nao e seguido), recusando
 # pasta/destino linkados e trocando pelo destino de uma vez no fim.
@@ -156,15 +198,15 @@ function GravarAtomico($arq,$conteudo,$sobrescrever){
     }
   }
 }
-function ValidarBackupGpedit($arq,$esperado){
-  # O conteudo validado fica em $script:itensGpeditValidados: quem usa
-  # NAO reler o arquivo (sem janela entre validar e usar).
+function ValidarItensGpedit($itens,$esperado){
+  # Validacao em memoria (objeto recem-montado ou ja lido do
+  # disco): o bloco 1 valida ANTES de gravar, para nunca persistir
+  # um backup que a propria leitura rejeitaria depois.
+  # O conteudo validado fica em $script:itensGpeditValidados:
+  # quem usa NAO reler o arquivo (sem janela entre validar e usar).
   $script:itensGpeditValidados=$null
   try{
-    if(-not(ExisteArquivo $arq)){return 'arquivo nao existe'}
-    $parsed=LerJsonSeguro $arq
-    if($parsed -isnot [array]){return 'a raiz nao e uma lista'}
-    $itens=@($parsed)
+    $itens=@($itens)
     if($itens.Count -eq 0){return 'lista vazia'}
     if($esperado -and $itens.Count -ne $esperado.Count){return "esperava $($esperado.Count) itens, achei $($itens.Count)"}
     # Mapa do esperado: chave -> ValorNovo (quando a lista o traz).
@@ -197,15 +239,14 @@ function ValidarBackupGpedit($arq,$esperado){
       if(($vn -isnot [int] -and $vn -isnot [long]) -or [long]$vn -lt -2147483648 -or [long]$vn -gt 4294967295){return "ValorNovo nao e DWord inteiro em $($i.Caminho)\$($i.Nome)"}
       if($i.Existia){
         $v=$i.ValorAnterior
-        $maxPolitica=switch($i.Nome){
-          'AllowTelemetry'{3} 'AutoDownload'{4} 'AllowCloudSearch'{2}
-          'ConnectedSearchPrivacy'{3} 'LetAppsAccessUserMovementInBackground'{2}
-          'LetAppsRunInBackground'{2} 'DisableSettingSync'{2}
-          'AllowNewsAndInterests'{2} 'AUOptions'{5} 'ScheduledInstallDay'{7}
-          'ScheduledInstallTime'{23} 'UpdateNotificationLevel'{2}
-          default{1}
-        }
-        if(($v -isnot [int] -and $v -isnot [long]) -or [long]$v -lt 0 -or [long]$v -gt $maxPolitica){return "ValorAnterior fora da faixa plausivel (0 a $maxPolitica) para esta politica em $($i.Caminho)\$($i.Nome)"}
+        # ValorAnterior: faixa total int32/uint32, sem faixa
+        # plausivel por politica. Original recem-lido fora da
+        # faixa antiga (negativo, >maximo) era gravado antes de
+        # validar e travava backup/retry/Desfazer para sempre.
+        # Allowlist das 51 + ValorNovo exato continuam; restaurar
+        # um DWORD de politica conhecida e risco baixo (plantio
+        # pela mesma conta ja podia gravar esse valor direto).
+        if(($v -isnot [int] -and $v -isnot [long]) -or [long]$v -lt -2147483648 -or [long]$v -gt 4294967295){return "ValorAnterior nao e DWord inteiro em $($i.Caminho)\\$($i.Nome)"}
       } elseif($null -ne $i.ValorAnterior){
         return "ValorAnterior presente com Existia=false em $($i.Caminho)\$($i.Nome)"
       }
@@ -222,6 +263,15 @@ function ValidarBackupGpedit($arq,$esperado){
     }
     $script:itensGpeditValidados=$itens
     return $null
+  }catch{return $_.Exception.Message}
+}
+function ValidarBackupGpedit($arq,$esperado){
+  $script:itensGpeditValidados=$null
+  try{
+    if(-not(ExisteArquivo $arq)){return 'arquivo nao existe'}
+    $parsed=LerJsonSeguro $arq
+    if($parsed -isnot [array]){return 'a raiz nao e uma lista'}
+    return ValidarItensGpedit @($parsed) $esperado
   }catch{return $_.Exception.Message}
 }
 function RodarGpupdateComTimeout($segundos){
@@ -324,10 +374,13 @@ $p=@(
 $pastaBk=Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'winposchet'
 $arqBk=Join-Path $pastaBk 'backup-gpedit.json'
 if(-not [Environment]::GetFolderPath('ApplicationData')){Write-Host (Msg 'ERRO: pasta AppData nao encontrada. Nada foi aplicado.' 'ERROR: AppData folder not found. Nothing was applied.' 'ERROR: carpeta AppData no encontrada. Nada se aplico.') -ForegroundColor Red; exit 1}
-try{$existeBk=ExisteArquivo $arqBk}catch{Write-Host "ERRO: nao consegui conferir o backup existente ($($_.Exception.Message)). Nada foi aplicado." -ForegroundColor Red; exit 1}
+# Lock entre processos do conferir-criar backup ate o fim: outro
+# bloco 1/Desfazer ao mesmo tempo espera (120s) ou falha fechado.
+try{AdquirirLockBackup}catch{Write-Host "ERRO: $($_.Exception.Message). Nada foi aplicado." -ForegroundColor Red; exit 1}
+try{$existeBk=ExisteArquivo $arqBk}catch{Write-Host "ERRO: nao consegui conferir o backup existente ($($_.Exception.Message)). Nada foi aplicado." -ForegroundColor Red; LiberarLockBackup; exit 1}
 if($existeBk){
   $erroBk=ValidarBackupGpedit $arqBk $p
-  if($erroBk){Write-Host "ERRO: o backup existente esta invalido ($erroBk). Nada foi aplicado, para nao perder o estado original. Corrija ou renomeie $arqBk e tente de novo." -ForegroundColor Red; exit 1}
+  if($erroBk){Write-Host "ERRO: o backup existente esta invalido ($erroBk). Nada foi aplicado, para nao perder o estado original. Corrija ou renomeie $arqBk e tente de novo." -ForegroundColor Red; LiberarLockBackup; exit 1}
   Nota (Msg "Backup original preservado em $arqBk (nao sobrescrito)." "Original backup preserved in $arqBk (not overwritten)." "Copia original preservada en $arqBk (no sobrescrita).")
 } else {
   try{
@@ -345,6 +398,11 @@ if($existeBk){
       }
       $bk+=[pscustomobject]@{Caminho=$i[0];Nome=$i[1];Descricao="$($i[0])\$($i[1])";Existia=$e;ValorAnterior=$v;ValorNovo=$i[2]}
     }
+    # Valida EM MEMORIA antes de gravar: backup novo invalido nao
+    # chega ao disco (antes gravava e so depois validava, travando
+    # retry e Desfazer com o arquivo invalido persistido).
+    $erroMemoria=ValidarItensGpedit @($bk) $p
+    if($erroMemoria){throw "backup em memoria nao validou antes de gravar: $erroMemoria"}
     $jsonBk=ConvertTo-Json -InputObject @($bk) -Depth 4
     try{GravarAtomico $arqBk $jsonBk $false}
     catch{
@@ -356,9 +414,9 @@ if($existeBk){
       if($erroConcorrente){throw}
       Nota (Msg "Backup original preservado em $arqBk (nao sobrescrito)." "Original backup preserved in $arqBk (not overwritten)." "Copia original preservada en $arqBk (no sobrescrita).")
     }
-  }catch{Write-Host "ERRO ao gravar o backup: $($_.Exception.Message). Nada foi aplicado." -ForegroundColor Red; exit 1}
+  }catch{Write-Host "ERRO ao gravar o backup: $($_.Exception.Message). Nada foi aplicado." -ForegroundColor Red; LiberarLockBackup; exit 1}
   $erroBk=ValidarBackupGpedit $arqBk $p
-  if($erroBk){Write-Host "ERRO: o backup gravado nao validou ($erroBk). Nada foi aplicado." -ForegroundColor Red; exit 1}
+  if($erroBk){Write-Host "ERRO: o backup gravado nao validou ($erroBk). Nada foi aplicado." -ForegroundColor Red; LiberarLockBackup; exit 1}
   Write-Host (Msg "Backup original gravado e validado em $arqBk" "Original backup saved and validated in $arqBk" "Copia original guardada y validada en $arqBk") -ForegroundColor Green
 }
 $ok=0; foreach($i in $p){if($i[0] -like 'HKCU:*' -and (ContaElevadaDivergente)){Aviso "conta de administrador diferente da sessao: politica HKCU $($i[1]) recusada (iria para o perfil do administrador)"; continue}; try{if(-not(Test-Path $i[0])){New-Item $i[0] -Force -ErrorAction Stop|Out-Null}; New-ItemProperty $i[0] -Name $i[1] -Value $i[2] -PropertyType DWord -Force -ErrorAction Stop|Out-Null; $chaveReg=Get-Item $i[0] -ErrorAction Stop; if($chaveReg.GetValueKind($i[1]).ToString() -eq 'DWord' -and $chaveReg.GetValue($i[1]) -eq $i[2]){$ok++} else {Falha "$($i[0])\$($i[1]) nao ficou $($i[2])"}}catch{Falha "$($i[0])\$($i[1]) : $($_.Exception.Message)"}}
@@ -375,4 +433,5 @@ try{
 }catch{}
 $gp=RodarGpupdateComTimeout 120
 if($gp -ne 0){Falha "gpupdate /force (retorno $gp)"}
+LiberarLockBackup
 Fim (Msg "OK: $ok de $($p.Count). Backup em $arqBk. Reinicie o PC para valer tudo." "OK: $ok of $($p.Count). Backup in $arqBk. Restart the PC for everything to take effect." "OK: $ok de $($p.Count). Copia en $arqBk. Reinicie la PC para que todo surta efecto.")

@@ -1,4 +1,4 @@
-Registry paths touched by the winposchet command blocks (app v2.1.9),
+Registry paths touched by the winposchet command blocks (app v2.1.15),
 extracted from Blocks.cs. Original values are backed up before writing
 and restored by the undo script.
 

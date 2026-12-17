@@ -1,6 +1,6 @@
 <#
   winposchet audit script - 5. Wi-Fi without delay (1)
-  Extracted line by line from the current app (v2.1.9) command blocks.
+  Extracted line by line from the current app (v2.1.15) command blocks.
   Runs 100% locally, needs no internet and sends nothing anywhere.
   Run in PowerShell as administrator. It records the original values
   it touches (backup JSON in %AppData%\winposchet) before changing
@@ -28,6 +28,7 @@ function PropAdaptador($nome,$kw,$val,$silencioso=$false){
   # existia no backup fica, mesmo com Existia=false).
   $chavePropBk="adaptador|$nome|$kw".ToLowerInvariant()
   $bkPropJaExistia=$false
+  try{BkRecarregarSePreciso}catch{}
   try{$bkPropJaExistia=$null -ne $script:bkChaves -and $script:bkChaves.ContainsKey($chavePropBk)}catch{}
   try{BkAdaptadorProp $nome $kw}catch{if(-not $silencioso){Falha "propriedade $kw sem backup: $($_.Exception.Message); nao aplicada"}; return $false}
   $bkPropRecemCriadoSemExistia=$false
@@ -54,7 +55,7 @@ if($script:idioma -notin 'pt','en','es'){
   $script:idioma='en'
   try{
     foreach($pastaCfgIdioma in 'winposchet','winposche'){
-      $cfgIdioma=Join-Path ([Environment]::GetFolderPath('ApplicationData')) "$pastaCfgIdioma\config-v2.txt"
+      $cfgIdioma=Join-Path ([Environment]::GetFolderPath('ApplicationData')) "$pastaCfgIdioma\settings-v2.txt"
       if(-not [IO.File]::Exists($cfgIdioma)){continue}
       $fiCfg=Get-Item $cfgIdioma -Force -ErrorAction Stop
       if($fiCfg.Length -le 65536 -and -not($fiCfg.Attributes -band [IO.FileAttributes]::ReparsePoint)){
@@ -68,11 +69,17 @@ if($script:idioma -notin 'pt','en','es'){
 function Msg($pt,$en,$es){if($script:idioma -eq 'en'){return $en}; if($script:idioma -eq 'es'){return $es}; return $pt}
 function TraduzirLog($m){
   if($script:idioma -eq 'pt' -or -not $m){return $m}
-  foreach($par in @(@('conta de administrador diferente da conta da sessao','administrator account different from the session account','cuenta de administrador distinta de la cuenta de la sesion'),@('conta de administrador diferente da sessao','administrator account different from the session','cuenta de administrador distinta de la sesion'),@('o backup vai para o perfil do administrador','the backup goes to the administrator profile','el backup va al perfil del administrador'),@('iriam para o perfil do administrador','would go to the administrator profile','irian al perfil del administrador'),@('itens HKCU recusados','HKCU items refused','elementos HKCU rechazados'),@('rode elevando a sua propria conta','run it elevating your own account','ejecutalo elevando tu propia cuenta'),@('nao para o seu','not to yours','no al tuyo'),@('tem dependente(s) rodando fora da lista de restauracao','has dependent(s) running outside the restore list','tiene dependiente(s) en ejecucion fuera de la lista de restauracion'),@('nao serao religados automaticamente','will not be restarted automatically','no se reiniciaran automaticamente'),@('so o tipo de inicializacao foi ajustado','only the startup type was adjusted','solo se ajusto el tipo de inicio'),@('ajuste de energia nao existe neste PC/plano','power setting does not exist on this PC/plan','el ajuste de energia no existe en esta PC/plan'),@('nao existe neste Windows: nada a desligar','does not exist on this Windows: nothing to disable','no existe en este Windows: nada que desactivar'),@('nao existe neste Windows','does not exist on this Windows','no existe en este Windows'),@('nao consegui remover o item de backup recem-criado','could not remove the newly created backup item','no pude quitar el elemento de backup recien creado'),@('gravada, mas nao consegui conferir','written, but could not verify','guardada, pero no pude verificar'),@('placa nao aceita','adapter does not accept it','la tarjeta no lo acepta'),@('depois de gravar','after writing','despues de guardar'),@('tem link/junction em algum componente: nao limpei, para nao apagar fora da pasta','has a link/junction in some component: not cleaned, to avoid deleting outside the folder','tiene un enlace/junction en algun componente: no se limpio, para no borrar fuera de la carpeta'),@('nao e uma pasta: nao limpei','is not a folder: not cleaned','no es una carpeta: no se limpio'),@('backup explicito mantido em ','explicit backup kept in ','backup explicito conservado en '),@('pede reiniciar para valer','asks for a restart to take effect','pide reiniciar para surtir efecto'),@('nao encontrado em ','not found in ','no encontrado en '),@('nao voltou a rodar','did not run again','no volvio a ejecutarse'),@('nao foi possivel','was not possible','no fue posible'),@('nao consegui','could not','no pude'),@('nao conferiu','did not verify','no verifico'),@('nao aplicado','not applied','no aplicado'),@('nao aplicada','not applied','no aplicada'),@('nao ficou','did not become','no quedo'),@('nao parou','did not stop','no se detuvo'),@('nao limpo','not cleaned','no se limpio'),@('(nao apagado)','(not deleted)','(no borrado)'),@('propriedade ','property ','propiedad '),@('servico ','service ','servicio '),@('tarefa ','task ','tarea '),@('conferir ','verify ','verificar '),@('codigo ','exit code ','codigo '),@('esperado','expected','esperado'),@('ficou ','stayed ','quedo '))){$m=$m.Replace($par[0],$(if($script:idioma -eq 'es'){$par[2]}else{$par[1]}))}
+  foreach($par in @(@('valor original nao restauravel com seguranca','original value not safely restorable','valor original no restaurable con seguridad'),@('item pulado, sem mexer nele','item skipped, left untouched','elemento omitido, sin tocarlo'),@('outro bloco/Desfazer esta usando o backup ha mais de 120s','another block/Undo has been using the backup for over 120s','otro bloque/Deshacer esta usando el backup desde hace mas de 120s'),@('nao consegui abrir o lock do backup','could not open the backup lock','no pude abrir el bloqueo del backup'),@('nao consegui esperar o lock do backup','could not wait for the backup lock','no pude esperar el bloqueo del backup'),@('conta de administrador diferente da conta da sessao','administrator account different from the session account','cuenta de administrador distinta de la cuenta de la sesion'),@('conta de administrador diferente da sessao','administrator account different from the session','cuenta de administrador distinta de la sesion'),@('o backup vai para o perfil do administrador','the backup goes to the administrator profile','el backup va al perfil del administrador'),@('iriam para o perfil do administrador','would go to the administrator profile','irian al perfil del administrador'),@('itens HKCU recusados','HKCU items refused','elementos HKCU rechazados'),@('rode elevando a sua propria conta','run it elevating your own account','ejecutalo elevando tu propia cuenta'),@('nao para o seu','not to yours','no al tuyo'),@('tem dependente(s) rodando fora da lista de restauracao','has dependent(s) running outside the restore list','tiene dependiente(s) en ejecucion fuera de la lista de restauracion'),@('nao serao religados automaticamente','will not be restarted automatically','no se reiniciaran automaticamente'),@('so o tipo de inicializacao foi ajustado','only the startup type was adjusted','solo se ajusto el tipo de inicio'),@('ajuste de energia nao existe neste PC/plano','power setting does not exist on this PC/plan','el ajuste de energia no existe en esta PC/plan'),@('nao existe neste Windows: nada a desligar','does not exist on this Windows: nothing to disable','no existe en este Windows: nada que desactivar'),@('nao existe neste Windows','does not exist on this Windows','no existe en este Windows'),@('nao consegui remover o item de backup recem-criado','could not remove the newly created backup item','no pude quitar el elemento de backup recien creado'),@('gravada, mas nao consegui conferir','written, but could not verify','guardada, pero no pude verificar'),@('placa nao aceita','adapter does not accept it','la tarjeta no lo acepta'),@('depois de gravar','after writing','despues de guardar'),@('tem link/junction em algum componente: nao limpei, para nao apagar fora da pasta','has a link/junction in some component: not cleaned, to avoid deleting outside the folder','tiene un enlace/junction en algun componente: no se limpio, para no borrar fuera de la carpeta'),@('nao e uma pasta: nao limpei','is not a folder: not cleaned','no es una carpeta: no se limpio'),@('backup explicito mantido em ','explicit backup kept in ','backup explicito conservado en '),@('pede reiniciar para valer','asks for a restart to take effect','pide reiniciar para surtir efecto'),@('nao encontrado em ','not found in ','no encontrado en '),@('nao voltou a rodar','did not run again','no volvio a ejecutarse'),@('nao foi possivel','was not possible','no fue posible'),@('nao consegui','could not','no pude'),@('nao conferiu','did not verify','no verifico'),@('nao aplicado','not applied','no aplicado'),@('nao aplicada','not applied','no aplicada'),@('nao ficou','did not become','no quedo'),@('nao parou','did not stop','no se detuvo'),@('nao limpo','not cleaned','no se limpio'),@('(nao apagado)','(not deleted)','(no borrado)'),@('propriedade ','property ','propiedad '),@('servico ','service ','servicio '),@('tarefa ','task ','tarea '),@('conferir ','verify ','verificar '),@('codigo ','exit code ','codigo '),@('esperado','expected','esperado'),@('ficou ','stayed ','quedo '))){$m=$m.Replace($par[0],$(if($script:idioma -eq 'es'){$par[2]}else{$par[1]}))}
   return $m
 }
 $script:falhas=@(); $script:avisos=@()
-function Falha($m){$m=TraduzirLog $m; $script:falhas+=$m; Write-Host "$(Msg 'FALHA' 'FAILED' 'FALLO'): $m" -ForegroundColor Red}
+function Falha($m){
+  # Original recem-lido fora do restauravel com seguranca: pula so
+  # este item com Aviso (exit 2), sem mexer nele e sem derrubar o
+  # bloco inteiro como Falha (exit 1). Quem chamou ja nao aplicou.
+  if($m -match 'ORIGINAL-NAO-RESTAURAVEL:'){Aviso (($m.Replace('ORIGINAL-NAO-RESTAURAVEL:','valor original nao restauravel com seguranca:'))+' (item pulado, sem mexer nele)'); return}
+  $m=TraduzirLog $m; $script:falhas+=$m; Write-Host "$(Msg 'FALHA' 'FAILED' 'FALLO'): $m" -ForegroundColor Red
+}
 function Aviso($m){$m=TraduzirLog $m; $script:avisos+=$m; Write-Host "$(Msg 'AVISO' 'WARNING' 'AVISO'): $m" -ForegroundColor Yellow}
 function Nota($m){$m=TraduzirLog $m; Write-Host "$(Msg 'NOTA' 'NOTE' 'NOTA'): $m" -ForegroundColor Cyan}
 function ChecarNativo($nome){if($LASTEXITCODE -ne 0){Falha "$nome (codigo $LASTEXITCODE)"}}
@@ -176,6 +183,48 @@ function LerJsonSeguro($arq){
   if([string]::IsNullOrWhiteSpace($raw)){throw 'arquivo vazio'}
   return ,($raw|ConvertFrom-Json -ErrorAction Stop)
 }
+# Lock entre processos em torno de carregar-alterar-salvar o backup
+# JSON (sem ele, dois blocos/Desfazer ao mesmo tempo regravavam o
+# arquivo inteiro e o ultimo apagava os itens do outro). Mutex
+# nomeado Local\winposchet-backup: mesma sessao basta (scripts
+# elevados rodam na sessao do usuario) e evita ACL de Global\.
+# Conta de administrador diferente pode nao conseguir abrir o mutex
+# criado por outra conta (a regra abaixo libera Administradores);
+# se nao abrir/esperar em 120s, falha fechado sem mexer em nada.
+# Mutex abandonado (processo morreu com o lock) conta como adquirido.
+$script:bkMutex=$null; $script:bkMutexDepth=0
+function AdquirirLockBackup{
+  if($script:bkMutexDepth -gt 0){$script:bkMutexDepth++; return}
+  $mutexNovo=$null
+  try{
+    $segMutex=New-Object Threading.MutexSecurity
+    $regraMutex=New-Object Threading.MutexAccessRule((New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')),([Threading.MutexRights]::Synchronize -bor [Threading.MutexRights]::Modify),'Allow')
+    $segMutex.AddAccessRule($regraMutex)
+    $criadoMutex=$false
+    $mutexNovo=New-Object Threading.Mutex($false,'Local\winposchet-backup',[ref]$criadoMutex,$segMutex)
+  }catch{
+    try{$mutexNovo=New-Object Threading.Mutex($false,'Local\winposchet-backup')}
+    catch{throw "nao consegui abrir o lock do backup: $($_.Exception.Message); nada foi alterado"}
+  }
+  $adquirido=$false
+  try{$adquirido=$mutexNovo.WaitOne(120000)}
+  catch [Threading.AbandonedMutexException]{$adquirido=$true}
+  catch{try{$mutexNovo.Dispose()}catch{}; throw "nao consegui esperar o lock do backup: $($_.Exception.Message); nada foi alterado"}
+  if(-not $adquirido){try{$mutexNovo.Dispose()}catch{}; throw 'outro bloco/Desfazer esta usando o backup ha mais de 120s; nada foi alterado, tente de novo'}
+  $script:bkMutex=$mutexNovo; $script:bkMutexDepth=1
+}
+function LiberarLockBackup{
+  if($script:bkMutexDepth -le 0){return}
+  $script:bkMutexDepth--
+  if($script:bkMutexDepth -gt 0){return}
+  try{$script:bkMutex.ReleaseMutex()}catch{}
+  try{$script:bkMutex.Dispose()}catch{}
+  $script:bkMutex=$null
+}
+function ComLockBackup($acao){
+  AdquirirLockBackup
+  try{& $acao}finally{LiberarLockBackup}
+}
 # Escrita atomica: temporario com nome aleatorio (GUID) na mesma pasta,
 # criado com CreateNew (link plantado no nome nao e seguido), recusando
 # pasta/destino linkados e trocando pelo destino de uma vez no fim.
@@ -222,14 +271,14 @@ function GravarAtomico($arq,$conteudo,$sobrescrever){
 }
 # --- Backup dos valores originais tocados (blocos 2 a 8) ---
 # Antes de mexer em cada valor, o original e gravado em
-# %APPDATA%\winposchet\backup-blocos.json (so a primeira vez: rodar de
+# %APPDATA%\winposchet\blocks-backup.json (so a primeira vez: rodar de
 # novo nao sobrescreve o original). Se o backup nao gravar, o valor nao
 # e alterado: quem chama registra Falha e nao aplica. Ao carregar, o
 # arquivo inteiro e validado com o mesmo criterio duro do Desfazer
 # (lista do que os blocos podem tocar, tipos, Chave batendo com o
 # conteudo, sem duplicado de Chave nem de conteudo); qualquer item
 # invalido aborta o bloco antes de mexer em qualquer coisa.
-$script:bkArq=Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'winposchet\backup-blocos.json'
+$script:bkArq=Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'winposchet\blocks-backup.json'
 $script:bkItens=@(); $script:bkChaves=@{}; $script:bkConteudos=@{}
 $script:regPermitidos=@{}
 foreach($par in ('hkcu:\control panel\desktop|menushowdelay;hkcu:\control panel\keyboard|initialkeyboardindicators;hkcu:\control panel\keyboard|keyboarddelay;hkcu:\control panel\keyboard|keyboardspeed;hkcu:\control panel\mouse|mousesensitivity;hkcu:\control panel\mouse|mousespeed;hkcu:\control panel\mouse|mousethreshold1;hkcu:\control panel\mouse|mousethreshold2;hkcu:\software\classes\clsid\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\inprocserver32|(default);hkcu:\software\microsoft\clipboard|cloudclipboardautomaticupload;hkcu:\software\microsoft\clipboard|enablecloudclipboard;hkcu:\software\microsoft\clipboard|enableclipboardhistory;hkcu:\software\microsoft\gamebar|allowautogamemode;hkcu:\software\microsoft\gamebar|autogamemodeenabled;hkcu:\software\microsoft\inputpersonalization|restrictimplicitinkcollection;hkcu:\software\microsoft\inputpersonalization|restrictimplicittextcollection;hkcu:\software\microsoft\windows\currentversion\advertisinginfo|enabled;hkcu:\software\microsoft\windows\currentversion\contentdeliverymanager|softlandingenabled;hkcu:\software\microsoft\windows\currentversion\contentdeliverymanager|subscribedcontent-338387enabled;hkcu:\software\microsoft\windows\currentversion\contentdeliverymanager|subscribedcontent-338388enabled;hkcu:\software\microsoft\windows\currentversion\contentdeliverymanager|subscribedcontent-338389enabled;hkcu:\software\microsoft\windows\currentversion\contentdeliverymanager|subscribedcontent-353694enabled;hkcu:\software\microsoft\windows\currentversion\contentdeliverymanager|subscribedcontent-353696enabled;hkcu:\software\microsoft\windows\currentversion\contentdeliverymanager|systempanesuggestionsenabled;hkcu:\software\microsoft\windows\currentversion\explorer|showfrequent;hkcu:\software\microsoft\windows\currentversion\explorer|showrecent;hkcu:\software\microsoft\windows\currentversion\explorer\advanced|hidefileext;hkcu:\software\microsoft\windows\currentversion\explorer\advanced|launchto;hkcu:\software\microsoft\windows\currentversion\explorer\advanced|showcopilotbutton;hkcu:\software\microsoft\windows\currentversion\explorer\advanced|showtaskviewbutton;hkcu:\software\microsoft\windows\currentversion\explorer\advanced|start_trackprogs;hkcu:\software\microsoft\windows\currentversion\explorer\advanced|taskbarendtask;hkcu:\software\microsoft\windows\currentversion\explorer\serialize|startupdelayinmsec;hkcu:\software\microsoft\windows\currentversion\notifications\settings|noc_global_setting_allow_toasts_above_lock;hkcu:\software\microsoft\windows\currentversion\privacy|tailoredexperienceswithdiagnosticsdataenabled;hkcu:\software\microsoft\windows\currentversion\search|bingsearchenabled;hkcu:\software\microsoft\windows\currentversion\search|searchboxtaskbarmode;hkcu:\software\microsoft\windows\currentversion\themes\personalize|enabletransparency;hkcu:\system\gameconfigstore|gamedvr_enabled;hklm:\software\microsoft\windows nt\currentversion\multimedia\systemprofile|networkthrottlingindex;hklm:\software\microsoft\windows nt\currentversion\multimedia\systemprofile|systemresponsiveness;hklm:\software\policies\microsoft\edge|edgeshoppingassistantenabled;hklm:\software\policies\microsoft\edge|hidefirstrunexperience;hklm:\software\policies\microsoft\edge|hubssidebarenabled;hklm:\software\policies\microsoft\edge|personalizationreportingenabled;hklm:\software\policies\microsoft\edge|showrecommendationsenabled;hklm:\software\policies\microsoft\edge|sleepingtabsenabled;hklm:\software\policies\microsoft\edge|sleepingtabstimeout;hklm:\software\policies\microsoft\windows\deliveryoptimization|dodownloadmode;hklm:\software\policies\microsoft\windows\gamedvr|allowgamedvr;hklm:\system\currentcontrolset\control\filesystem|longpathsenabled;hklm:\system\currentcontrolset\control\graphicsdrivers|hwschmode' -split ';')){ $script:regPermitidos[$par]=$true }
@@ -264,7 +313,7 @@ function ServidoresDnsValidos($texto,$v6){
   if($texto -isnot [string]){return $false}
   if($texto.Trim() -eq ''){return $true}
   $partes=@($texto.Split(','))
-  if($partes.Count -gt 4){return $false}
+  if($partes.Count -gt 8){return $false}
   $vistos=@{}
   foreach($parte in $partes){
     $p=$parte.Trim()
@@ -306,7 +355,7 @@ function ChaveConteudoBk($i){
     default{return ([string]$i.Tipo).ToLowerInvariant()}
   }
 }
-# Validacao dura de um item do backup-blocos.json: a mesma que o
+# Validacao dura de um item do blocks-backup.json: a mesma que o
 # Desfazer faz antes de restaurar. Item fora da lista do que os blocos
 # 2 a 8 tocam, campo a mais/a menos, tipo errado ou Chave que nao bate
 # com o conteudo reprova o arquivo inteiro.
@@ -337,33 +386,17 @@ function ValidarItemBk($i,$legado=$false){
         switch($i.TipoValor){
           'DWord'{ if(($v -isnot [int] -and $v -isnot [long]) -or [long]$v -lt -2147483648 -or [long]$v -gt 4294967295){return "ValorAnterior DWord invalido em $($i.Caminho)\$($i.Nome)"} }
           'QWord'{ if($v -isnot [int] -and $v -isnot [long]){return "ValorAnterior QWord invalido em $($i.Caminho)\$($i.Nome)"} }
-          {$_ -in 'String','ExpandString'}{ if($v -isnot [string] -or $v.Length -gt 1024 -or $v -match '[\x00-\x1F\x7F]'){return "ValorAnterior texto invalido em $($i.Caminho)\$($i.Nome)"} }
-          'MultiString'{ if($v -isnot [array] -or @($v).Count -gt 32){return "ValorAnterior MultiString invalido em $($i.Caminho)\$($i.Nome)"}; foreach($linha in @($v)){if($linha -isnot [string] -or $linha.Length -gt 1024 -or $linha -match '[\x00-\x1F\x7F]'){return "ValorAnterior MultiString invalido em $($i.Caminho)\$($i.Nome)"}} }
-          'Binary'{ if($v -isnot [array] -or @($v).Count -gt 1024){return "ValorAnterior Binary invalido em $($i.Caminho)\$($i.Nome)"}; foreach($b in @($v)){if(($b -isnot [int] -and $b -isnot [long] -and $b -isnot [byte]) -or [long]$b -lt 0 -or [long]$b -gt 255){return "ValorAnterior Binary invalido em $($i.Caminho)\$($i.Nome)"}} }
+          {$_ -in 'String','ExpandString'}{ if($v -isnot [string] -or $v.Length -gt 8192 -or $v -match '[\x00-\x1F\x7F]'){return "ValorAnterior texto invalido em $($i.Caminho)\$($i.Nome)"} }
+          'MultiString'{ if($v -isnot [array] -or @($v).Count -gt 128){return "ValorAnterior MultiString invalido em $($i.Caminho)\$($i.Nome)"}; foreach($linha in @($v)){if($linha -isnot [string] -or $linha.Length -gt 4096 -or $linha -match '[\x00-\x1F\x7F]'){return "ValorAnterior MultiString invalido em $($i.Caminho)\$($i.Nome)"}} }
+          'Binary'{ if($v -isnot [array] -or @($v).Count -gt 8192){return "ValorAnterior Binary invalido em $($i.Caminho)\$($i.Nome)"}; foreach($b in @($v)){if(($b -isnot [int] -and $b -isnot [long] -and $b -isnot [byte]) -or [long]$b -lt 0 -or [long]$b -gt 255){return "ValorAnterior Binary invalido em $($i.Caminho)\$($i.Nome)"}} }
         }
       }
-      if($i.Existia -and $i.TipoValor -eq 'DWord'){
-        # Faixas plausiveis: backup plantado nao volta valor absurdo
-        # nem politica sensivel fora do que o Windows aceita.
-        $maxPlausivel=$null
-        if($i.Nome -in 'EdgeShoppingAssistantEnabled','ShowRecommendationsEnabled','HubsSidebarEnabled','PersonalizationReportingEnabled','HideFirstRunExperience','SleepingTabsEnabled','AllowGameDVR','LongPathsEnabled','EnableClipboardHistory','CloudClipboardAutomaticUpload','EnableCloudClipboard','GameDVR_Enabled','AllowAutoGameMode','AutoGameModeEnabled','HideFileExt','TaskbarEndTask','BingSearchEnabled','ShowRecent','ShowFrequent','ShowCopilotButton','ShowTaskViewButton','Start_TrackProgs','SoftLandingEnabled','SystemPaneSuggestionsEnabled','RestrictImplicitInkCollection','RestrictImplicitTextCollection','TailoredExperiencesWithDiagnosticsDataEnabled','EnableTransparency','NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK','TCPNoDelay'){$maxPlausivel=1}
-        elseif($i.Nome -like 'SubscribedContent-*Enabled'){$maxPlausivel=1}
-        elseif($i.Nome -eq 'LaunchTo'){$maxPlausivel=4}
-        elseif($i.Nome -in 'SearchboxTaskbarMode','HwSchMode'){$maxPlausivel=2}
-        elseif($i.Nome -eq 'SystemResponsiveness'){$maxPlausivel=100}
-        elseif($i.Nome -eq 'SleepingTabsTimeout'){$maxPlausivel=10080}
-        elseif($i.Nome -eq 'DODownloadMode'){$maxPlausivel=100}
-        elseif($i.Nome -eq 'StartupDelayInMSec'){$maxPlausivel=600000}
-        elseif($i.Nome -eq 'PnPCapabilities' -or $i.Nome -eq 'TcpAckFrequency'){$maxPlausivel=255}
-        elseif($i.Nome -in 'ACSettingIndex','DCSettingIndex'){
-          $maxPlausivel=if($i.Caminho -match 'ea062031-0e34-4ff1-9b6d-eb1059334028'){100}else{3}
-        }
-        if($i.Nome -eq 'NetworkThrottlingIndex'){
-          if([long]$v -notin @(-1,4294967295) -and ([long]$v -lt 0 -or [long]$v -gt 1000)){return "ValorAnterior fora da faixa plausivel em $($i.Caminho)\$($i.Nome)"}
-        } elseif($null -ne $maxPlausivel -and ([long]$v -lt 0 -or [long]$v -gt $maxPlausivel)){
-          return "ValorAnterior fora da faixa plausivel (0 a $maxPlausivel) em $($i.Caminho)\$($i.Nome)"
-        }
-      }
+      # ValorAnterior DWord: faixa total int32/uint32 aceita (sem
+      # faixa plausivel). Original recem-lido fora da faixa antiga
+      # (booleano >1, LaunchTo, negativo) nunca aplicava e travava
+      # bloco/retry/Desfazer para sempre. O caminho+nome continua
+      # na allowlist e restaurar um DWORD conhecido e risco baixo;
+      # plantio pela mesma conta ja podia gravar esse valor direto.
       if($i.Caminho -match '\\InprocServer32$' -and $i.Existia){
         # InprocServer32 e caminho de DLL que o Explorer carrega:
         # so vazio (menu classico) ou a DLL conhecida do sistema.
@@ -411,8 +444,8 @@ function ValidarItemBk($i,$legado=$false){
          ($i.InterfaceGuid -isnot [string] -or $i.InterfaceGuid -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')){return 'InterfaceGuid invalido'}
       if($i.Keyword -notin '*PacketCoalescing','RoamAggressiveness','PreferredBandType','*PreferredBand','*MIMOPowerSaveMode','*InterruptModeration','*LsoV2IPv4','*LsoV2IPv6'){return "Keyword fora da lista permitida: $($i.Keyword)"}
       if($i.Existia -isnot [bool]){return "Existia nao e true/false em $($i.Keyword)"}
-      if($i.Existia -and ($i.ValorAnterior -isnot [string] -or $i.ValorAnterior.Length -gt 64 -or $i.ValorAnterior -notmatch '^\d+(,\d+)*$')){return "ValorAnterior invalido em $($i.Keyword)"}
-      if($i.Existia){foreach($parte in $i.ValorAnterior.Split(',')){if([long]$parte -gt 1000000){return "ValorAnterior fora do plausivel em $($i.Keyword)"}}}
+      if($i.Existia -and ($i.ValorAnterior -isnot [string] -or $i.ValorAnterior.Length -gt 128 -or $i.ValorAnterior -notmatch '^\d+(,\d+)*$')){return "ValorAnterior invalido em $($i.Keyword)"}
+      if($i.Existia){foreach($parte in $i.ValorAnterior.Split(',')){if([long]$parte -gt 4294967295){return "ValorAnterior fora da faixa uint32 em $($i.Keyword)"}}}
       if(-not $i.Existia -and $null -ne $i.ValorAnterior){return "ValorAnterior presente com Existia=false em $($i.Keyword)"}
       $chaveEsperada="adaptador|$($i.Adaptador)|$($i.Keyword)"
     }
@@ -468,50 +501,103 @@ function ValidarItemBk($i,$legado=$false){
   return $null
 }
 
+function DefinirEstadoBk($itens){
+  $script:bkItens=@($itens); $script:bkChaves=@{}; $script:bkConteudos=@{}
+  foreach($i in $script:bkItens){
+    $script:bkChaves[$i.Chave.ToLowerInvariant()]=$true
+    $script:bkConteudos[(ChaveConteudoBk $i)]=$true
+  }
+}
+# Le e valida o blocks-backup.json do disco (sem mexer no estado).
+# [] (gravado pela versao antiga ao remover o ultimo item, ou
+# plantado) e tratado como sem itens: nao ha nada a restaurar nele
+# e ele nao pode travar bloco/Desfazer para sempre. BkSalvar nunca
+# mais grava []: lista vazia apaga o arquivo.
+function LerItensBkDisco{
+  if(-not(ExisteArquivo $script:bkArq)){return ,@()}
+  $parsed=LerJsonSeguro $script:bkArq
+  if($parsed -isnot [array]){throw 'a raiz nao e uma lista'}
+  $itens=@($parsed)
+  if($itens.Count -eq 0){return ,@()}
+  if($itens.Count -gt 500){throw 'itens demais'}
+  $vistos=@{}; $vistosConteudo=@{}
+  foreach($i in $itens){
+    $erroItem=ValidarItemBk $i $true
+    if($erroItem){throw $erroItem}
+    $chave=$i.Chave.ToLowerInvariant()
+    if($vistos.ContainsKey($chave)){throw "item duplicado: $($i.Chave)"}
+    $conteudo=ChaveConteudoBk $i
+    if($vistosConteudo.ContainsKey($conteudo)){throw "conteudo duplicado no backup: $conteudo"}
+    $vistos[$chave]=$true; $vistosConteudo[$conteudo]=$true
+  }
+  return ,$itens
+}
+function RecarregarBkDisco{ DefinirEstadoBk (LerItensBkDisco) }
+# Estado fresco do disco sob o lock, antes de decidir que um item
+# ja tem backup (outro processo pode ter adicionado/removido).
+function BkRecarregarSePreciso{ ComLockBackup { RecarregarBkDisco } }
 function BkSalvar{
+  # Chamado sempre com o lock (ComLockBackup). Lista vazia apaga o
+  # arquivo (com anti-link) em vez de gravar [], que a leitura
+  # antiga rejeitava e travava tudo.
+  if(@($script:bkItens).Count -eq 0){
+    if(ExisteArquivo $script:bkArq){
+      $fiBk=Get-Item $script:bkArq -Force -ErrorAction Stop
+      if($fiBk.PSIsContainer){throw 'o backup dos blocos e uma pasta: nao apago'}
+      if($fiBk.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'o backup dos blocos e um link: nao apago atraves dele'}
+      Remove-Item $script:bkArq -Force -ErrorAction Stop
+      if(ExisteArquivo $script:bkArq){throw 'o backup dos blocos continua existindo depois de apagar'}
+    }
+    return
+  }
   GravarAtomico $script:bkArq (ConvertTo-Json -InputObject @($script:bkItens) -Depth 6) $true
 }
 function BkCarregar{
-  try{if(-not(ExisteArquivo $script:bkArq)){return}}
-  catch{
-    Write-Host "ERRO: nao consegui conferir o backup dos blocos ($script:bkArq): $($_.Exception.Message). Nada foi aplicado." -ForegroundColor Red
-    exit 1
-  }
   try{
-    $parsed=LerJsonSeguro $script:bkArq
-    if($parsed -isnot [array]){throw 'a raiz nao e uma lista'}
-    $itens=@($parsed)
-    if($itens.Count -eq 0){throw 'lista vazia'}
-    if($itens.Count -gt 500){throw 'itens demais'}
-    foreach($i in $itens){
-      $erroItem=ValidarItemBk $i $true
-      if($erroItem){throw $erroItem}
-      $chave=$i.Chave.ToLowerInvariant()
-      if($script:bkChaves.ContainsKey($chave)){throw "item duplicado: $($i.Chave)"}
-      $conteudo=ChaveConteudoBk $i
-      if($script:bkConteudos.ContainsKey($conteudo)){throw "conteudo duplicado no backup: $conteudo"}
-      $script:bkChaves[$chave]=$true; $script:bkConteudos[$conteudo]=$true; $script:bkItens+=$i
+    ComLockBackup {
+      $existiaBk=ExisteArquivo $script:bkArq
+      RecarregarBkDisco
+      if($existiaBk -and @($script:bkItens).Count -eq 0){
+        Nota (Msg 'backup dos blocos vazio ([]) tratado como sem itens; nada a preservar nele.' 'empty block backup ([]) treated as no items; nothing to preserve in it.' 'backup de bloques vacio ([]) tratado como sin elementos; nada que preservar en el.')
+      }
     }
   }catch{
-    Write-Host "ERRO: o backup dos blocos ($script:bkArq) esta invalido ($($_.Exception.Message)). Nada foi aplicado, para nao perder os valores originais. Corrija ou renomeie o arquivo e tente de novo." -ForegroundColor Red
+    Write-Host "ERRO: o backup dos blocos ($script:bkArq) esta invalido ou inacessivel ($($_.Exception.Message)). Nada foi aplicado, para nao perder os valores originais. Corrija ou renomeie o arquivo e tente de novo." -ForegroundColor Red
     exit 1
   }
 }
 function BkAdicionar($item){
   $erroItem=ValidarItemBk $item
-  if($erroItem){throw "backup invalido, valor nao alterado: $erroItem"}
-  $chave=$item.Chave.ToLowerInvariant()
-  $conteudo=ChaveConteudoBk $item
-  if($script:bkChaves.ContainsKey($chave) -or $script:bkConteudos.ContainsKey($conteudo)){return}
-  $script:bkChaves[$chave]=$true; $script:bkConteudos[$conteudo]=$true; $script:bkItens+=$item
-  try{BkSalvar}catch{
-    $script:bkItens=@($script:bkItens|Where-Object{$_.Chave -ne $item.Chave})
-    $script:bkChaves.Remove($chave); $script:bkConteudos.Remove($conteudo)
-    throw "nao consegui gravar o backup ($($_.Exception.Message)); valor nao alterado"
+  if($erroItem){
+    # Valor original fora do restauravel com seguranca (ex.:
+    # InprocServer32 com DLL de terceiro, texto gigante/com
+    # controle, adaptador nao numerico): sinaliza para o chamador
+    # pular so este item com Aviso, sem aplicar e sem Falha geral.
+    if($erroItem -match 'ValorAnterior|InprocServer32|Servidores DNS|TipoValor invalido'){
+      throw "ORIGINAL-NAO-RESTAURAVEL: $erroItem"
+    }
+    throw "backup invalido, valor nao alterado: $erroItem"
+  }
+  # Carregar-alterar-salvar sob o lock, relendo o disco: item que
+  # outro processo ja gravou nao e sobrescrito nem duplicado, e o
+  # original dele (o primeiro) e o que fica.
+  ComLockBackup {
+    RecarregarBkDisco
+    $chave=$item.Chave.ToLowerInvariant()
+    $conteudo=ChaveConteudoBk $item
+    if($script:bkChaves.ContainsKey($chave) -or $script:bkConteudos.ContainsKey($conteudo)){return}
+    $itensAntes=@($script:bkItens)
+    $script:bkItens=@($script:bkItens)+$item
+    try{BkSalvar}catch{
+      DefinirEstadoBk $itensAntes
+      throw "nao consegui gravar o backup ($($_.Exception.Message)); valor nao alterado"
+    }
+    DefinirEstadoBk $script:bkItens
   }
 }
 function BkReg($p,$n){
   $chave="reg|$p|$n".ToLowerInvariant()
+  BkRecarregarSePreciso
   if($script:bkChaves.ContainsKey($chave)){return}
   $existia=$false; $valor=$null; $tipo='DWord'; $chaveReg=$null
   # Leitura que falha NAO vira "nao existia" (isso apagaria o valor
@@ -544,6 +630,7 @@ function RegStr($p,$n,$v){
 }
 function BkServico($nome){
   $chave="servico|$nome".ToLowerInvariant()
+  BkRecarregarSePreciso
   if($script:bkChaves.ContainsKey($chave)){return}
   $svc=Get-Service $nome -ErrorAction SilentlyContinue
   if(-not $svc){throw "servico $nome nao encontrado para o backup; nao alterado"}
@@ -576,12 +663,14 @@ function BkTarefa($caminhoTarefa){
   $nomeT=($caminhoTarefa -split '\\')[-1]
   $pastaT=$caminhoTarefa.Substring(0,$caminhoTarefa.Length-$nomeT.Length)
   $chave="tarefa|$caminhoTarefa".ToLowerInvariant()
+  BkRecarregarSePreciso
   if($script:bkChaves.ContainsKey($chave)){return}
   $t=Get-ScheduledTask -TaskName $nomeT -TaskPath $pastaT -ErrorAction SilentlyContinue
   if(-not $t){throw "tarefa $caminhoTarefa nao encontrada para o backup; nao alterada"}
   BkAdicionar ([pscustomobject]@{Chave=$chave;Tipo='Tarefa';Caminho=$caminhoTarefa;Estado=[string]$t.State})
 }
 function BkPlanoEnergia{
+  BkRecarregarSePreciso
   if($script:bkChaves.ContainsKey('energia-plano')){return}
   $saida=(& $script:exePowercfg /getactivescheme) -join ' '
   if($LASTEXITCODE -eq 0 -and $saida -match '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'){
@@ -608,8 +697,9 @@ function EnergiaSet($sub,$ajuste,$valor,$nome){
   }catch{Falha "conferir $nome : $($_.Exception.Message)"}
 }
 function BkAdaptadorProp($nome,$kw){
-  if(-not(AdaptadorNomeValido $nome)){throw "nome de adaptador invalido (curinga ou caractere proibido): $nome"}
+  if(-not(AdaptadorNomeValido $nome)){throw "ORIGINAL-NAO-RESTAURAVEL: nome de adaptador invalido (curinga ou caractere proibido): $nome"}
   $chave="adaptador|$nome|$kw".ToLowerInvariant()
+  BkRecarregarSePreciso
   $guidAtual=(Get-NetAdapter -Name $nome -ErrorAction Stop).InterfaceGuid.ToString().Trim('{}').ToLowerInvariant()
   if($script:bkChaves.ContainsKey($chave)){
     $existente=$script:bkItens|Where-Object{$_.Chave -eq $chave}|Select-Object -First 1
@@ -625,9 +715,41 @@ function BkAdaptadorProp($nome,$kw){
   $valor=if($existia){@($prop.RegistryValue) -join ','}else{$null}
   BkAdicionar ([pscustomobject]@{Chave=$chave;Tipo='AdaptadorProp';Adaptador=$nome;Keyword=$kw;Existia=$existia;ValorAnterior=$valor;InterfaceGuid=$guidAtual})
 }
+function NormalizarDnsOriginal($texto,$v6){
+  # DNS original recem-lido: canoniza zeros a esquerda, caixa e
+  # duplicados preservando os servidores (restaurar a forma canonica
+  # e o mesmo DNS). Mais de 8 servidores, zona IPv6 (%) ou endereco
+  # invalido nao da para restaurar com seguranca: $null, e quem
+  # chama pula o DNS com Aviso sem mexer nele.
+  $partes=@($texto -split '[, ]+' | Where-Object{$_})
+  if($partes.Count -gt 8){return $null}
+  $vistos=@{}; $saida=@()
+  foreach($parte in $partes){
+    $p=$parte.Trim()
+    if($v6){
+      if($p.Contains('%') -or -not $p.Contains(':')){return $null}
+      $ip=$null
+      if(-not [Net.IPAddress]::TryParse($p,[ref]$ip) -or $ip.AddressFamily -ne [Net.Sockets.AddressFamily]::InterNetworkV6){return $null}
+      $canon=$ip.ToString().ToLowerInvariant()
+    } else {
+      $octetos=@($p.Split('.'))
+      if($octetos.Count -ne 4){return $null}
+      $nums=@()
+      foreach($octeto in $octetos){
+        if($octeto -notmatch '^\d{1,3}$' -or [int]$octeto -gt 255){return $null}
+        $nums+=[int]$octeto
+      }
+      $canon=$nums -join '.'
+    }
+    if($vistos.ContainsKey($canon)){continue}
+    $vistos[$canon]=$true; $saida+=$canon
+  }
+  return ($saida -join ',')
+}
 function BkDns($nome){
-  if(-not(AdaptadorNomeValido $nome)){throw "nome de adaptador invalido (curinga ou caractere proibido): $nome"}
+  if(-not(AdaptadorNomeValido $nome)){throw "ORIGINAL-NAO-RESTAURAVEL: nome de adaptador invalido (curinga ou caractere proibido): $nome"}
   $chave="dns|$nome".ToLowerInvariant()
+  BkRecarregarSePreciso
   $guidDnsAtual=(Get-NetAdapter -Name $nome -ErrorAction Stop).InterfaceGuid.ToString().Trim('{}').ToLowerInvariant()
   if($script:bkChaves.ContainsKey($chave)){
     $existente=$script:bkItens|Where-Object{$_.Chave -eq $chave}|Select-Object -First 1
@@ -651,8 +773,12 @@ function BkDns($nome){
   }
   $atual=LerNameServerBk "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{$guid}"
   $atualV6=LerNameServerBk "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters\Interfaces\{$guid}"
-  $atual=(@($atual -split '[, ]+' | Where-Object{$_}) -join ',')
-  $atualV6=(@($atualV6 -split '[, ]+' | Where-Object{$_}) -join ',')
+  $atualNorm=NormalizarDnsOriginal $atual $false
+  $atualV6Norm=NormalizarDnsOriginal $atualV6 $true
+  if($null -eq $atualNorm -or $null -eq $atualV6Norm){
+    throw "ORIGINAL-NAO-RESTAURAVEL: DNS original de $nome fora do restauravel com seguranca (mais de 8 servidores, zona IPv6 ou endereco invalido); DNS nao alterado"
+  }
+  $atual=$atualNorm; $atualV6=$atualV6Norm
   BkAdicionar ([pscustomobject]@{Chave=$chave;Tipo='Dns';Adaptador=$nome;Servidores=$atual;ServidoresV6=$atualV6;InterfaceGuid=$guidDnsAtual})
 }
 # Le o netsh tcp global de forma estruturada (rotulos PT/EN/ES):
@@ -683,25 +809,36 @@ function LerTcpGlobal{
   return $resultado
 }
 function BkRemoverItem($chave){
-  $chaveLower=$chave.ToLowerInvariant()
-  $item=$script:bkItens|Where-Object{$_.Chave.ToLowerInvariant() -eq $chaveLower}|Select-Object -First 1
-  if(-not $item){return}
-  $itensAntes=@($script:bkItens)
-  $script:bkItens=@($script:bkItens|Where-Object{$_.Chave.ToLowerInvariant() -ne $chaveLower})
-  try{BkSalvar}catch{$script:bkItens=$itensAntes; throw}
-  $script:bkChaves.Remove($chaveLower)
-  $script:bkConteudos.Remove((ChaveConteudoBk $item))
+  ComLockBackup {
+    RecarregarBkDisco
+    $chaveLower=$chave.ToLowerInvariant()
+    $item=$script:bkItens|Where-Object{$_.Chave.ToLowerInvariant() -eq $chaveLower}|Select-Object -First 1
+    if(-not $item){return}
+    $itensAntes=@($script:bkItens)
+    $script:bkItens=@($script:bkItens|Where-Object{$_.Chave.ToLowerInvariant() -ne $chaveLower})
+    try{BkSalvar}catch{DefinirEstadoBk $itensAntes; throw}
+    DefinirEstadoBk $script:bkItens
+  }
 }
 # Nota sem volta: atualiza o texto a cada aplicacao em vez de manter
 # a nota velha da primeira vez.
 function BkNotaAtualizar($chave,$texto){
   $chaveNota="nota|$chave".ToLowerInvariant()
-  $item=$script:bkItens|Where-Object{$_.Chave.ToLowerInvariant() -eq $chaveNota}|Select-Object -First 1
-  if(-not $item){BkNota $chave $texto; return}
-  $erroItem=ValidarItemBk ([pscustomobject]@{Chave=$item.Chave;Tipo='Nota';Texto=$texto})
+  $erroItem=ValidarItemBk ([pscustomobject]@{Chave=$chaveNota;Tipo='Nota';Texto=$texto})
   if($erroItem){throw "nota invalida: $erroItem"}
-  $textoAntes=$item.Texto; $item.Texto=$texto
-  try{BkSalvar}catch{$item.Texto=$textoAntes; throw "nao consegui atualizar a nota ($($_.Exception.Message))"}
+  ComLockBackup {
+    RecarregarBkDisco
+    $item=$script:bkItens|Where-Object{$_.Chave.ToLowerInvariant() -eq $chaveNota}|Select-Object -First 1
+    if(-not $item){
+      $itensAntes=@($script:bkItens)
+      $script:bkItens=@($script:bkItens)+[pscustomobject]@{Chave=$chaveNota;Tipo='Nota';Texto=$texto}
+      try{BkSalvar}catch{DefinirEstadoBk $itensAntes; throw "nao consegui gravar a nota ($($_.Exception.Message))"}
+    } else {
+      $textoAntes=$item.Texto; $item.Texto=$texto
+      try{BkSalvar}catch{$item.Texto=$textoAntes; throw "nao consegui atualizar a nota ($($_.Exception.Message))"}
+    }
+    DefinirEstadoBk $script:bkItens
+  }
 }
 function BkNota($chave,$texto){
   # Sem engolir o erro: quem chama decide nao aplicar sem a nota.
@@ -729,6 +866,7 @@ if ($a) {
   try{
     # Backup estruturado restauravel (antes era so nota sem volta):
     # WakeOn*/DeviceSleep/SelectiveSuspend + AllowComputerToTurnOffDevice.
+    BkRecarregarSePreciso
     $existenteEnergia=$script:bkItens|Where-Object{$_.Chave -eq "adaptador-energia|$($a.Name)".ToLowerInvariant()}|Select-Object -First 1
     if($existenteEnergia -and $existenteEnergia.InterfaceGuid.ToLowerInvariant() -ne $a.InterfaceGuid.ToString().Trim('{}').ToLowerInvariant()){
       throw "adaptador $($a.Name) mudou de InterfaceGuid desde o backup; economia de energia nao desligada"

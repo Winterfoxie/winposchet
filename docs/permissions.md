@@ -1,6 +1,7 @@
 # Permissions
 
-- One portable `winposchet.exe`, no installer: normal and administrator
+- One portable executable per edition (`winposchet-light.exe` or
+  `winposchet-complete.exe`), no installer: normal and administrator
   modes live in the same file. It opens in normal mode (NORMAL MODE
   badge) and reopens itself as administrator (ADMIN badge) only after you
   confirm a locked action.

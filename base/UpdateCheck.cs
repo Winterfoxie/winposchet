@@ -4,6 +4,11 @@
 // user's confirmation. The download must carry a SHA-256 digest or
 // it is refused (fail-closed). The new file replaces the old one in
 // place - never a second copy - with rollback if the swap fails.
+// Each edition only accepts its own release asset
+// (winposchet-light.exe for Light, winposchet-complete.exe for
+// Complete, optionally with an -x64/-amd64/-arm64 suffix); the other
+// edition, a generic name, and any setup/installer file are refused,
+// and the published asset size must match as well as the digest.
 using System.Net.Http;
 using System.Text.Json;
 

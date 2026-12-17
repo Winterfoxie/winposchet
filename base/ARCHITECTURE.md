@@ -1,9 +1,15 @@
 # Base architecture
 
 winposchet is a single Windows desktop application (.NET 8, WPF),
-distributed as one loose .exe - no installer. The same file opens in
-normal mode and reopens itself as administrator only when a
-system-changing action needs it; there is no separate admin build.
+distributed as one loose .exe per edition - Light
+(`winposchet-light.exe`, requires .NET 8 Desktop installed) or
+Complete (`winposchet-complete.exe`, .NET included, nothing to
+install) - with no installer. Both editions are the same app; only
+the packaging, the icon badge (cyan L/C), the edition label and the
+update asset differ, and each edition only updates to its own
+edition. The same file opens in normal mode and reopens itself as
+administrator only when a system-changing action needs it; there is
+no separate admin build.
 
 - A normal-mode window that reads hardware and Windows state locally.
 - An administrator gate: system-changing actions stay locked (padlock

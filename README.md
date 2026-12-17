@@ -2,7 +2,7 @@
 
 <img src="docs/logo.svg" alt="winposchet logo — a cyan winged fox" width="150">
 
-# winposchet coming soon
+# winposchet
 
 **A free, all-in-one Windows optimizer — tune, monitor and understand your PC from a single executable.**
 
@@ -10,7 +10,7 @@ Optimization blocks with backup and undo · one-click ready modes · live sensor
 in-game FPS overlay · bottleneck detector · dynamic PDF reports
 
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011%20(64--bit)-0078D4?style=flat-square&logo=windows&logoColor=white)](#requirements-and-download)
-[![.NET](https://img.shields.io/badge/.NET-8%20Desktop%20Runtime-512BD4?style=flat-square&logo=dotnet&logoColor=white)](#requirements-and-download)
+[![Editions](https://img.shields.io/badge/editions-Light%20%7C%20Complete-512BD4?style=flat-square)](#requirements-and-download)
 [![Price](https://img.shields.io/badge/price-100%25%20free-2ea44f?style=flat-square)](#credits-donations-and-terms)
 [![Languages](https://img.shields.io/badge/languages-EN%20%C2%B7%20PT%20%C2%B7%20ES-1f6feb?style=flat-square)](#features)
 [![Audit layer](https://img.shields.io/badge/audit%20layer-open%20for%20inspection-f5b301?style=flat-square)](#how-this-repository-works)
@@ -30,7 +30,7 @@ in-game FPS overlay · bottleneck detector · dynamic PDF reports
 usually scatters across a dozen utilities — group policies, privacy and
 telemetry controls, power plans, network tuning, maintenance, hardware
 monitoring, a game overlay and honest performance reports — into one dark,
-minimal interface that runs from a single `winposchet.exe`, with no installer.
+minimal interface that runs from a single executable, with no installer.
 
 | Principle | What it means in practice |
 | --- | --- |
@@ -77,12 +77,14 @@ measurements you ask for. See [local and offline](docs/local-and-offline.md).
 | **PDF reports** | Two reports generated 100% locally and adapted to each machine: a short **PC Score report** (score, formula, points earned and missing, item by item) and a **full PC report** (hardware, sensors, health, applied tweaks, backup/undo path and benchmark). Language and accent colour follow your settings. |
 | **Maintenance and tools** | Program updates via the official winget, temporary-file and cache cleanup with confirmation, system and disk checks, startup manager, driver tools, Timer Resolution, TCP tuning, cursor packs and Windows features. |
 | **Automatic backup** | Original values are saved before anything changes. The Automatic backup page lists every saved backup with date, size and type — optimization, Windows Update, DNS, startup, cursor, game tuning and dated driver backups — and restores from there with confirmation, administrator when the area requires it, and full validation before any value is touched. Invalid backups are shown but never restored over anything. |
-| **Personalisation** | English (default), Português and Español across the whole app; an interface colour palette that recolours chart, logo, borders and constellations together; optional coloured border; corner image (none, Kurumi, or your own upload). Settings are remembered between sessions. |
+| **Personalisation** | English (default), Português and Español across the whole app; an interface colour palette that recolours chart, logo, borders and constellations together, with live preview before you commit; optional coloured border; corner image (none, Kurumi, or your own upload). Settings are remembered between sessions. |
+| **Interface** | Responsive layout (icon-only sidebar in narrow windows, cards that use wide screens), a bottom log drawer that opens while work runs, comfortable/compact density, a live header with mode, power plan and Score, constellation intensity with a reduce-motion option, expandable cards, and Ctrl+K quick search across every page. |
 
 ## Screenshots
 
 Real screenshots from the application and from the PDF reports it generates
-locally. Hardware values, colours and language follow the PC and the settings
+locally (captured on an earlier 2.1.x build; the interface has since gained
+the responsive layout, log drawer and Ctrl+K search described above). Hardware values, colours and language follow the PC and the settings
 of the person using it — nothing shown here is hardcoded for one machine, and
 the reports adapt to each computer at generation time.
 
@@ -189,8 +191,8 @@ copy of the application. Start with the [audit guide](docs/audit-guide.md).
 | --- | --- |
 | **Backup before change** | Original registry, policy, DNS, power-plan and startup values are saved before anything is modified, and every block has an undo path. The Automatic backup page lists each saved backup (date, size and type) and restores it from there with confirmation and full validation first. |
 | **Nothing dangerous by default** | winposchet does not disable Windows Defender, the firewall or the Windows Update service, does not touch accessibility shortcuts or window animations, and never asks you to disable Smart App Control. |
-| **Honest results** | Actions report success, partial success or failure as they actually happened; unreadable sensors show a dash; the Score explains its own formula. |
-| **Administrator only when needed** | A single `winposchet.exe` contains both modes: it opens in normal mode (NORMAL MODE badge), marks admin-only actions with a padlock, and reopens itself as administrator (ADMIN badge) only when you confirm. There is no installer and no separate admin download. |
+| **Honest results** | Actions report success, partial success or failure as they actually happened — a block that applied some items and skipped others is reported as partial, never as total success or total failure; unreadable sensors show a dash; the Score explains its own formula. |
+| **Administrator only when needed** | A single executable contains both modes: it opens in normal mode (NORMAL MODE badge), marks admin-only actions with a padlock, and reopens itself as administrator (ADMIN badge) only when you confirm. There is no installer and no separate admin download. |
 | **Local by default** | No account, no login, no telemetry. Settings and backups live in `%AppData%\winposchet` on your own PC. |
 
 ### What it sees, accesses or changes
@@ -224,14 +226,43 @@ every command and registry key in [`commands/`](commands/). In short:
 ### Requirements
 
 - Windows 10 or 11, 64-bit.
-- [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)
-  (Windows prompts to install it if it is missing).
 - Administrator rights only for the actions marked with a padlock; everything
   else runs in normal mode.
+- .NET 8 Desktop Runtime **only for the Light edition** (see below). The
+  Complete edition needs nothing installed.
+
+### Light or Complete — which one should you download?
+
+winposchet ships in two editions. **They are the same app**: same version,
+same features, same screens, same commands and same settings. Nothing is
+exclusive to one edition. The only difference is how .NET is provided, plus
+the badge on the icon so you can tell them apart in Windows. Choose only one.
+
+| | **winposchet Light** | **winposchet Complete** |
+| --- | --- | --- |
+| Download | `winposchet-light.exe` | `winposchet-complete.exe` |
+| Size | About 15 MB | About 72 MB |
+| .NET 8 Desktop | **Required** — must already be installed, or Windows asks you to install it before the app can open | **Not required** — everything the app needs is included inside the executable |
+| Icon badge | Black badge with a cyan **L** | Black badge with a cyan **C** |
+| Best for | PCs that already have .NET 8 Desktop and want the smallest file | Most people, and sharing with someone when you do not know what is installed on their PC |
+| First launch | Opens right away | Can take a little longer while the included files are prepared |
+| Updates | Only to new Light releases | Only to new Complete releases |
+
+Both editions use the same settings and the same backups in
+`%AppData%\winposchet`, and only one copy runs at a time, so keeping both
+side by side brings no benefit. If you switch editions later, your settings
+and backups are kept.
+
+**How to tell them apart in Windows:** the file name, the black badge with a
+cyan **L** or **C** on the icon (Explorer, search, taskbar, Alt+Tab and the
+system tray), the `LIGHT` / `COMPLETE` label next to the version in the app
+footer and Settings, the file properties ("winposchet Light" or
+"winposchet Complete"), and the file size.
 
 ### Download
 
-1. Download `winposchet.exe` from the
+1. Download **one** edition — `winposchet-light.exe` or
+   `winposchet-complete.exe` — from the
    [Releases page](https://github.com/bezerra17/winposchet/releases).
 2. Run it from any folder — Downloads, Desktop, a pendrive. There is no
    installer and nothing to set up.
@@ -243,14 +274,23 @@ every command and registry key in [`commands/`](commands/). In short:
 > launch while the file builds reputation. Verify the SHA-256 published with
 > each release, and do not disable Smart App Control because of this.
 
+**SHA-256 of the current release (v2.1.15):**
+
+| File | SHA-256 |
+| --- | --- |
+| `winposchet-light.exe` | `4769ffd970ddb7f128eb2ff1afa4147edebcd09b13b7f7e79b955931502142ca` |
+| `winposchet-complete.exe` | `3c8edf96e1609164c62067bf315a00c47e12b902ca865e3726cca1ba4586387e` |
+
 ### Updates
 
 On opening, winposchet discreetly checks this repository for a newer release.
 When one exists, it offers the download, verifies the SHA-256 before
-installing anything (and refuses the update if the digest does not match),
-replaces the executable in place without leaving duplicates, and rolls back
-automatically if the new version fails to start. Your settings in
-`%AppData%\winposchet` are preserved across updates. See
+installing anything (and refuses the update if the digest or the file size
+does not match), replaces the executable in place without leaving duplicates,
+and rolls back automatically if the new version fails to start. Each edition
+only ever updates to its own edition — Light never updates into Complete, and
+Complete never updates into Light. Your settings in `%AppData%\winposchet`
+are preserved across updates. See
 [requirements and install](docs/requirements-and-install.md).
 
 ## Documentation
@@ -294,7 +334,6 @@ free for everyone.
 - Group-policy method based on the **1155 do ET** video.
 - HUD inspired by **ResetExplode**, by GustavoReset (MIT), with its own
   implementation — see [`credits/`](credits/).
-- Restore-point approach informed by **ChrisTitusTech's WinUtil** (MIT).
 
 ### Terms
 

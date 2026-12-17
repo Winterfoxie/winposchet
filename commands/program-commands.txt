@@ -1,4 +1,4 @@
-External Windows programs winposchet runs (audit layer, app v2.1.9).
+External Windows programs winposchet runs (audit layer, app v2.1.15).
 All are official Windows tools invoked by absolute System32 path,
 except winget, which is only the official signed App Installer build
 in Program Files (never the user-writable alias). Nothing here is

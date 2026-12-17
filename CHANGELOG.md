@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.1.15
+- Two editions of the same app: **Light** (`winposchet-light.exe`, about
+  15 MB, requires .NET 8 Desktop installed, cyan L badge on the icon) and
+  **Complete** (`winposchet-complete.exe`, about 72 MB, no .NET
+  installation required, cyan C badge). Same version, features, screens,
+  commands and settings in both; only the packaging, the edition label
+  and the update asset differ. Each edition only updates to its own
+  edition, and settings/backups are shared and kept when switching.
+- Full audit of every PowerShell command and system change, with fixes:
+  backups are validated before they are written and can no longer trap a
+  block or undo; original values outside the expected range are preserved
+  or skipped with a warning instead of failing the whole block; undo
+  finishes cleanly when only documented no-rollback notes remain; a
+  deleted previous power plan falls back safely; Game Mode saves and
+  restores its original values; DNS, network reset and the optional
+  PawnIO install ask for administrator up front and run under the same
+  lock and logging as everything else; scheduled cleanup and Windows
+  Update checks report their real result; the updater only accepts its
+  own edition's asset (never a setup/installer file) and requires the
+  published size and SHA-256; driver restore takes a dated snapshot of
+  the current drivers first; cursor install/restore rolls back cleanly.
+- Honest partial results: a block that applied some items and skipped
+  others is reported as partial, with the full log kept.
+- New interface options, same identity: responsive layout with an
+  icon-only sidebar in narrow windows, a bottom log drawer, comfortable
+  and compact density, a live header (mode, power plan, Score),
+  constellation intensity with a reduce-motion option, expandable cards,
+  live colour preview, and Ctrl+K quick search across every page.
+- Includes the 2.1.14 fix for the Optimization page failing to open.
+
 ## 2.1.13
 - Automatic backup page now lists every saved backup with date, size
   and type (optimization, Windows Update, DNS, startup, cursor, game
