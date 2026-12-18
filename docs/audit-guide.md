@@ -2,7 +2,7 @@
 
 1. Start with [what-it-changes.md](what-it-changes.md) for the full surface.
 2. Read [Blocks.cs](../Blocks.cs) for the exact optimization scripts.
-3. Check [commands/](../commands/) for every external command and registry key.
+3. Check [commands/](../commands/) for the block commands and registry keys.
 4. Read [gpedit-undo.md](gpedit-undo.md) for backup and restore behavior.
 5. Read [reading-windows-data.md](reading-windows-data.md) for every data source.
 

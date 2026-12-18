@@ -6,9 +6,11 @@
 // place - never a second copy - with rollback if the swap fails.
 // Each edition only accepts its own release asset
 // (winposchet-light.exe for Light, winposchet-complete.exe for
-// Complete, optionally with an -x64/-amd64/-arm64 suffix); the other
-// edition, a generic name, and any setup/installer file are refused,
-// and the published asset size must match as well as the digest.
+// Complete, exact name); the other edition, a generic name, and any
+// setup/installer file are refused, and the published asset size must
+// match as well as the digest. Tags must be exactly vX.Y.Z.
+// Illustrative excerpt: the shipped updater has more checks than this
+// summary (marker, rollback, edition handover).
 using System.Net.Http;
 using System.Text.Json;
 

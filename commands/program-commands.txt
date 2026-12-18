@@ -17,3 +17,10 @@ winget upgrade --all                 - maintenance updates (user-triggered)
 winget install --id <id> -e          - install a program the user picked
 winget install --id namazso.PawnIO   - optional CPU-temperature driver,
                                        only on the user's explicit click
+schtasks /Create|Delete winposchet-limpeza - weekly scheduled cleanup
+                                       task, only if the existing task
+                                       is recognizably winposchet's own
+explorer.exe (de-elevated)            - open official pages and folders
+                                       without inheriting administrator
+ping 1.1.1.1                         - fixed labelled ping target
+                                       (network page and benchmark)

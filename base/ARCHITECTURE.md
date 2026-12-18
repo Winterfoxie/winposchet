@@ -17,20 +17,23 @@ no separate admin build.
 - A command layer that runs the open scripts in this repository, with
   backup of original values, honest logging (done / partial / failed)
   and undo.
-- Ready power modes (Game, Balanced, Power saver, Silent,
-  Presentation) through powercfg, saving and restoring the previous
-  plan.
+- Ready power modes (Game, Balanced, Power saver, Silent) through
+  powercfg, saving and restoring the previous plan. Presentation is a
+  separate notification-silencing mode, not a power plan.
 - A lightweight tray helper for quick modes and reopening as
   administrator, working from any folder the .exe sits in.
 - Local settings in `%AppData%\winposchet`, remembered between
   sessions, written atomically.
 - Languages: English (default), Portuguese and Spanish, across the
   whole app, tray and dialogs.
-- No account, no login, no telemetry. The optimization core is 100%
-  local; internet is used only for the update check and for actions
-  the user explicitly starts (winget, official pages, ping/DNS tests).
+- No account, no login, no telemetry. The optimization core is local;
+  internet is used only for the update check and for actions the user
+  explicitly starts (winget, official pages, ping/DNS tests).
 
-This repository is the half-open audit layer: every command/script
-that changes Windows, plus this summarized functioning base. The
+This repository is the half-open audit layer: the optimization block
+scripts exactly as they run, plus this summarized functioning base.
+The files in base/ are illustrative excerpts that summarize behaviour;
+they are not the shipped application code and may be simpler than the
+real implementation. The
 interface, layout, main application code and original ideas built on
 this base are not part of this repository and stay closed.

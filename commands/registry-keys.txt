@@ -1,6 +1,9 @@
 Registry paths touched by the winposchet command blocks (app v2.1.15),
 extracted from Blocks.cs. Original values are backed up before writing
-and restored by the undo script.
+where a backup is possible and restored by the undo script; documented
+no-rollback items are declared in the log. This list is extracted from
+the block scripts; other app pages (cursors, DNS, startup, drivers)
+touch the locations described in docs/what-it-changes.md.
 
 HKCU:\Control Panel\Desktop
 HKCU:\Control Panel\Keyboard
@@ -51,13 +54,14 @@ HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU
 HKLM:\SOFTWARE\Valve\Steam
 HKLM:\SOFTWARE\WOW6432Node\Valve\Steam
 HKLM:\SYSTEM\CurrentControlSet\Control\Class\{36fc9e60-c465-11cf-8056-444553540000}
+HKLM:\SYSTEM\CurrentControlSet\Control\Class\{36fc9e60-c465-11cf-8056-444553540000}\
 HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem
 HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers
-HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes
-HKLM:\SYSTEM\CurrentControlSet\Services
+HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\
+HKLM:\SYSTEM\CurrentControlSet\Services\
 HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters\Interfaces\{
-HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces
+HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\
 HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{
 HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Class\\\{36fc9e60-c465-11cf-8056-444553540000\}\\\d{4}
-HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Power\\User\\PowerSchemes
+HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Power\\User\\PowerSchemes\\
 HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\\{

@@ -12,7 +12,9 @@
 - Local group policies, always with a backup first.
 - Power plan, telemetry services and scheduled tasks in the chosen blocks.
 - Network and Wi-Fi adapter in the network blocks.
-- Internet only for updates, checked downloads, ping and DNS.
+- Internet only in the moments you start or approve: update check,
+  checked downloads and installs, official pages, ping and DNS (see
+  [network and embedded tools](network-and-embedded-tools.md)).
 
 ## Changes (only what you check)
 - Windows privacy, telemetry, suggestions and ads.

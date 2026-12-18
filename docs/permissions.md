@@ -6,7 +6,9 @@
   badge) and reopens itself as administrator (ADMIN badge) only after you
   confirm a locked action.
 - Normal mode: reading hardware and Windows state, local settings, overlay.
-- Administrator: optimization blocks, maintenance, undo, drivers backup,
-  cursors in the Windows folder and other system changes. Locked actions
-  show a lock before asking for elevation.
+- Administrator: optimization blocks, maintenance, undo, drivers backup
+  and other system changes. Cursors install per user under
+  `%AppData%\winposchet\cursors` plus the current-user registry, with no
+  administrator needed. Locked actions show a lock before asking for
+  elevation.
 - No account, no login, no telemetry, no personal data collection.

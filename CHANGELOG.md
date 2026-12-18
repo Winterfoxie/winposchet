@@ -1,14 +1,14 @@
 # Changelog
 
-## 2.1.15
+## 2.1.15 (in testing, not yet published as a release)
 - Two editions of the same app: **Light** (`winposchet-light.exe`, about
   15 MB, requires .NET 8 Desktop installed, cyan L badge on the icon) and
-  **Complete** (`winposchet-complete.exe`, about 72 MB, no .NET
+  **Complete** (`winposchet-complete.exe`, about 70 MB, no .NET
   installation required, cyan C badge). Same version, features, screens,
   commands and settings in both; only the packaging, the edition label
   and the update asset differ. Each edition only updates to its own
   edition, and settings/backups are shared and kept when switching.
-- Full audit of every PowerShell command and system change, with fixes:
+- Broad audit of the PowerShell commands and system changes, with fixes:
   backups are validated before they are written and can no longer trap a
   block or undo; original values outside the expected range are preserved
   or skipped with a warning instead of failing the whole block; undo
@@ -29,6 +29,25 @@
   constellation intensity with a reduce-motion option, expandable cards,
   live colour preview, and Ctrl+K quick search across every page.
 - Includes the 2.1.14 fix for the Optimization page failing to open.
+- Bug-fix round from a full inspection: Automatic backup no longer
+  blocks itself, DNS and the pending game plan run under the common
+  lock, adapter power fields are only changed when captured, the log
+  drawer no longer duplicates lines, Ctrl+K traps focus, the tray
+  helper hands over when the edition or version changes, the updater
+  no longer confirms health on a fast close and recovers from an
+  invalid marker, links open de-elevated, and the PDF report no longer
+  includes the local IP address.
+
+## 2.1.14
+- Fixed the Optimization page failing to open ("Collection was
+  modified" while building the page).
+
+## 2.1.11
+- AppData documents migrated to English without losing configuration
+  or backups.
+
+## 2.1.10
+- Interface and stability fixes from the 2.1.x review rounds.
 
 ## 2.1.13
 - Automatic backup page now lists every saved backup with date, size

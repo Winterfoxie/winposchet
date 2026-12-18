@@ -8,8 +8,13 @@ requests to [esp33y](https://steamcommunity.com/id/esp33y/); the link can
 be copied from inside the app.
 
 - Group-policy method based on the 1155 do ET video.
-- HUD inspired by ResetExplode, by GustavoReset (MIT), with its own
-  implementation. See [credits/RESETEXPLODE.md](../credits/RESETEXPLODE.md).
+- HUD and feature benchmark inspired by ResetExplode, by GustavoReset
+  (MIT), with its own implementation. See
+  [credits/RESETEXPLODE.md](../credits/RESETEXPLODE.md).
+- Feature reference: WinUtil, by ChrisTitusTech (MIT).
+- Embedded tools belong to their authors: Timer Resolution,
+  TCPOptimizer, AltSnap (by RamonUnch), the Vision Cursor packs, and
+  the optional PawnIO driver (by namazso).
 
 ## Optional Bitcoin donation
 

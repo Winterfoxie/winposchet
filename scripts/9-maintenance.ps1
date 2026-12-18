@@ -1,15 +1,3 @@
-<#
-  winposchet audit script - Monthly maintenance
-  Extracted line by line from the current app (v2.1.15) command blocks.
-  Runs 100% locally, needs no internet and sends nothing anywhere.
-  Run in PowerShell as administrator. It records the original values
-  it touches (backup JSON in %AppData%\winposchet) before changing
-  anything, validates backups with an allowlist on undo, uses only
-  absolute System32 executables and a clean environment, and exits
-  0 = ok, 2 = finished with warnings (partial), 1 = failure.
-  User-facing messages are trilingual (pt/en/es) in the code itself;
-  inline comments are kept exactly as in the app for audit fidelity.
-#>
 $ErrorActionPreference='Continue'
 # Ambiente limpo (defesa em profundidade; o winposchet ja lanca o
 # PowerShell elevado com ambiente limpo e -NoProfile): PATH e
@@ -261,11 +249,11 @@ Passo 'SFC /scannow' {
   $saidaSfc=((& $script:exeSfc /scannow) | Out-String) -replace "`0",''
   $codigoSfc=$LASTEXITCODE
   Write-Host $saidaSfc
-  if($saidaSfc -match 'did not find any integrity violations|nao encontrou nenhuma violacao de integridade|não encontrou nenhuma violação de integridade'){
+  if($saidaSfc -match 'did not find any integrity violations|nao encontrou nenhuma violacao de integridade|não encontrou nenhuma violação de integridade|no encontro ninguna infraccion de integridad|no encontró ninguna infracción de integridad'){
     Write-Host (Msg 'SFC: nenhuma violacao de integridade.' 'SFC: no integrity violations.' 'SFC: ninguna violacion de integridad.')
-  } elseif($saidaSfc -match 'found corrupt files and successfully repaired|encontrou arquivos corrompidos e os reparou|encontrou arquivos corrompidos e .* reparou'){
+  } elseif($saidaSfc -match 'found corrupt files and successfully repaired|encontrou arquivos corrompidos e os reparou|encontrou arquivos corrompidos e .* reparou|encontro archivos danados y los reparo|encontró archivos dañados y los reparó'){
     Nota (Msg 'SFC encontrou arquivos corrompidos e os reparou; reinicie o PC' 'SFC found corrupt files and repaired them; restart the PC' 'SFC encontro archivos corruptos y los reparo; reinicie la PC')
-  } elseif($saidaSfc -match 'unable to fix|could not perform|nao conseguiu corrigir|não conseguiu corrigir|nao pode executar|não pode executar'){
+  } elseif($saidaSfc -match 'unable to fix|could not perform|nao conseguiu corrigir|não conseguiu corrigir|nao pode executar|não pode executar|no pudo reparar algunos|no pudo realizar la operacion solicitada|no pudo realizar la operación solicitada'){
     Falha (Msg 'SFC nao conseguiu corrigir tudo (veja a saida acima)' 'SFC could not fix everything (see the output above)' 'SFC no pudo corregir todo (vea la salida arriba)')
   } elseif($codigoSfc -ne 0){
     Falha "sfc /scannow (codigo $codigoSfc)"

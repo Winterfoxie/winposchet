@@ -1,15 +1,3 @@
-<#
-  winposchet audit script - 6. Wi-Fi without delay (2)
-  Extracted line by line from the current app (v2.1.15) command blocks.
-  Runs 100% locally, needs no internet and sends nothing anywhere.
-  Run in PowerShell as administrator. It records the original values
-  it touches (backup JSON in %AppData%\winposchet) before changing
-  anything, validates backups with an allowlist on undo, uses only
-  absolute System32 executables and a clean environment, and exits
-  0 = ok, 2 = finished with warnings (partial), 1 = failure.
-  User-facing messages are trilingual (pt/en/es) in the code itself;
-  inline comments are kept exactly as in the app for audit fidelity.
-#>
 $ErrorActionPreference='Continue'
 # Ambiente limpo (defesa em profundidade; o winposchet ja lanca o
 # PowerShell elevado com ambiente limpo e -NoProfile): PATH e

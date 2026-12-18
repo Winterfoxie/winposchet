@@ -3,7 +3,7 @@
 ## Optimization blocks
 The Windows-changing scripts, grouped in blocks you check before applying:
 group policies, games and system, privacy and taskbar, network and Wi-Fi,
-mouse and keyboard, and cleanup. Every command is open in
+mouse and keyboard, and cleanup. The block scripts are open in
 [Blocks.cs](../Blocks.cs) and the [commands](../commands/) folder.
 
 ## Maintenance and tools
@@ -19,5 +19,5 @@ previous cursor scheme, original game tuning and dated driver backups
 in Documents — and restores from there with confirmation, administrator
 when the area requires it, and full validation before any value is
 touched. Invalid backups are listed but never restored over anything.
-Honest done/partial/failed logging, and full undo restoring what was
-saved. Administrator actions show a lock before asking for elevation.
+Honest done/partial/failed logging, and undo restoring what was
+saved; documented no-rollback items are declared in the log. Administrator actions show a lock before asking for elevation.

@@ -13,5 +13,6 @@
 - Languages: English (default), Portuguese, Spanish
 - Settings/backups: `%AppData%\winposchet`
 - Audit scope: command blocks, scripts, registry paths, external
-  program invocations and summarized functioning base. Layout,
-  interface, main code and original ideas are closed.
+  program invocations and summarized functioning base. The base/ files
+  are illustrative excerpts, not the shipped code. Layout, interface,
+  main code and original ideas are closed.

@@ -1,10 +1,13 @@
 winposchet - ALL-IN-ONE commands (audit layer, app v2.1.15)
-Blocks 1-8 exactly as the app runs them, in order. Runs 100% locally,
-needs no internet, sends nothing anywhere. PowerShell as administrator.
-Each block backs up original values first; see scripts/10-undo-gpedit.ps1.
+Blocks 1-8 exactly as the app runs them, in order. The blocks themselves
+run locally; some actions elsewhere in the app use the network only when
+you start them (see docs/network-and-embedded-tools.md). PowerShell as
+administrator. Each block backs up original values first where a backup
+is possible; documented no-rollback items are declared in the log.
+See scripts/10-undo-gpedit.ps1.
 
 ========================================================================
-1. ET gpedit (51 policies) - Based on the 1155 do ET video: widgets, Copilot, telemetry, manual Windows Update and more. With backup.
+1. ET gpedit (51 policies)
 ========================================================================
 $ErrorActionPreference='Continue'
 # Ambiente limpo (defesa em profundidade; o winposchet ja lanca o
@@ -432,8 +435,9 @@ if($gp -ne 0){Falha "gpupdate /force (retorno $gp)"}
 LiberarLockBackup
 Fim (Msg "OK: $ok de $($p.Count). Backup em $arqBk. Reinicie o PC para valer tudo." "OK: $ok of $($p.Count). Backup in $arqBk. Restart the PC for everything to take effect." "OK: $ok de $($p.Count). Copia en $arqBk. Reinicie la PC para que todo surta efecto.")
 
+
 ========================================================================
-2. Games and system - Game Mode, GPU scheduling, mouse without acceleration, classic menu, high-performance power.
+2. Games and system
 ========================================================================
 $ErrorActionPreference='Continue'
 # Ambiente limpo (defesa em profundidade; o winposchet ja lanca o
@@ -1334,7 +1338,7 @@ if(-not(ContaElevadaDivergente)){
 Fim (Msg 'Pacote 2 aplicado. Reinicie o PC para valer tudo (GPU, menu, mouse).' 'Package 2 applied. Restart the PC for everything to take effect (GPU, menu, mouse).' 'Paquete 2 aplicado. Reinicie la PC para que todo surta efecto (GPU, menu, mouse).')
 
 ========================================================================
-3. Privacy and taskbar - Suggestions and tracking off, clean taskbar, telemetry tasks off.
+3. Privacy and taskbar
 ========================================================================
 $ErrorActionPreference='Continue'
 # Ambiente limpo (defesa em profundidade; o winposchet ja lanca o
@@ -2181,7 +2185,7 @@ EnergiaSet 'ee12f906-d277-404b-b6da-e5fa1a576df5' 'ee446679-9670-4f37-a904-25a47
 Fim (Msg 'Pacote 3 aplicado. Reinicie o PC para valer tudo.' 'Package 3 applied. Restart the PC for everything to take effect.' 'Paquete 3 aplicado. Reinicie la PC para que todo surta efecto.')
 
 ========================================================================
-4. Edge, Explorer and network - Edge without bloat, more direct Explorer, network without throttling.
+4. Edge, Explorer and network
 ========================================================================
 $ErrorActionPreference='Continue'
 # Ambiente limpo (defesa em profundidade; o winposchet ja lanca o
@@ -3017,7 +3021,7 @@ Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings' 'NO
 Fim (Msg 'Pacote 4 aplicado. Reinicie o PC para valer tudo.' 'Package 4 applied. Restart the PC for everything to take effect.' 'Paquete 4 aplicado. Reinicie la PC para que todo surta efecto.')
 
 ========================================================================
-5. Wi-Fi without delay (1) - Wi-Fi adapter without power saving, Cloudflare DNS, Nagle off.
+5. Wi-Fi without delay (1)
 ========================================================================
 $ErrorActionPreference='Continue'
 # Ambiente limpo (defesa em profundidade; o winposchet ja lanca o
@@ -3898,19 +3902,51 @@ if ($a) {
     if($null -eq $allowTurnOff -and (@($pm.PSObject.Properties.Name) -contains 'AllowComputerToTurnOffDevice')){
       $allowTurnOff=[bool]$pm.AllowComputerToTurnOffDevice
     }
-    BkAdicionar ([pscustomobject]@{Chave="adaptador-energia|$($a.Name)".ToLowerInvariant();Tipo='AdaptadorEnergia';Adaptador=$a.Name;InterfaceGuid=$a.InterfaceGuid.ToString().Trim('{}').ToLowerInvariant();WakeOnMagicPacket=(EstadoPm $pm 'WakeOnMagicPacket');WakeOnPattern=(EstadoPm $pm 'WakeOnPattern');DeviceSleepOnDisconnect=(EstadoPm $pm 'DeviceSleepOnDisconnect');SelectiveSuspend=(EstadoPm $pm 'SelectiveSuspend');AllowComputerToTurnOffDevice=$allowTurnOff})
+    $script:pmCapturado=@{WakeOnMagicPacket=(EstadoPm $pm 'WakeOnMagicPacket');WakeOnPattern=(EstadoPm $pm 'WakeOnPattern');DeviceSleepOnDisconnect=(EstadoPm $pm 'DeviceSleepOnDisconnect');SelectiveSuspend=(EstadoPm $pm 'SelectiveSuspend');AllowComputerToTurnOffDevice=$allowTurnOff}
+    BkAdicionar ([pscustomobject]@{Chave="adaptador-energia|$($a.Name)".ToLowerInvariant();Tipo='AdaptadorEnergia';Adaptador=$a.Name;InterfaceGuid=$a.InterfaceGuid.ToString().Trim('{}').ToLowerInvariant();WakeOnMagicPacket=$script:pmCapturado.WakeOnMagicPacket;WakeOnPattern=$script:pmCapturado.WakeOnPattern;DeviceSleepOnDisconnect=$script:pmCapturado.DeviceSleepOnDisconnect;SelectiveSuspend=$script:pmCapturado.SelectiveSuspend;AllowComputerToTurnOffDevice=$allowTurnOff})
     try{BkRemoverItem 'nota|energia-adaptador'}catch{}
   }catch{
     if($_.Exception.Message -match 'mudou de InterfaceGuid'){
       $bkEnergiaAdaptador=$false; Falha "backup da economia de energia do adaptador: $($_.Exception.Message)"
     } else {
-      # Sem leitura estruturada: nota atualizada a cada aplicacao.
-      try{BkNotaAtualizar 'energia-adaptador' "Economia de energia do adaptador $($a.Name) desligada pelo bloco 5 em $(Get-Date -Format 'yyyy-MM-dd HH:mm'). Para voltar: Gerenciador de Dispositivos > adaptador > Gerenciamento de Energia."}
-      catch{$bkEnergiaAdaptador=$false; Falha "backup da economia de energia do adaptador: $($_.Exception.Message); nao desligada"}
+      # Sem leitura estruturada nao desliga nada: sem captura nao
+      # ha volta. Nota registra a nao-aplicacao.
+      $bkEnergiaAdaptador=$false
+      Aviso (Msg 'economia de energia do adaptador nao desligada: nao consegui capturar o estado original para desfazer' 'adapter power saving not turned off: could not capture the original state to undo it' 'ahorro de energia del adaptador no desactivado: no pude capturar el estado original para deshacerlo')
+      try{BkNotaAtualizar 'energia-adaptador' "Economia de energia do adaptador $($a.Name) NAO desligada pelo bloco 5 em $(Get-Date -Format 'yyyy-MM-dd HH:mm'): estado original nao capturado."}catch{}
     }
   }
   if($bkEnergiaAdaptador){
-    try{Disable-NetAdapterPowerManagement -Name $a.Name -ErrorAction Stop}catch{Aviso (Msg 'nao consegui desligar a economia de energia da placa Wi-Fi' 'could not turn off Wi-Fi adapter power saving' 'no pude desactivar el ahorro de energia de la tarjeta Wi-Fi')}
+    # Desliga SO o que foi capturado no backup: campo nulo (nao
+    # lido) nao e mexido, senao o Desfazer nao teria como voltar.
+    $pmCap=$script:pmCapturado
+    if(-not $pmCap){
+      # Backup ja existia de aplicacao anterior: captura atual nao
+      # vale como original; desliga so campos presentes no backup.
+      $pmCap=@{}
+      if($existenteEnergia){foreach($cPm in 'WakeOnMagicPacket','WakeOnPattern','DeviceSleepOnDisconnect','SelectiveSuspend','AllowComputerToTurnOffDevice'){if((@($existenteEnergia.PSObject.Properties.Name) -contains $cPm) -and $null -ne $existenteEnergia.$cPm){$pmCap[$cPm]=$existenteEnergia.$cPm}}}
+    }
+    $desligouPm=$false
+    foreach($cPm in 'WakeOnMagicPacket','WakeOnPattern','DeviceSleepOnDisconnect','SelectiveSuspend'){
+      if($pmCap.ContainsKey($cPm) -and $null -ne $pmCap[$cPm]){
+        $paramsPm=@{$cPm=$true}
+        try{Disable-NetAdapterPowerManagement -Name $a.Name @paramsPm -ErrorAction Stop; $desligouPm=$true}
+        catch{Aviso (Msg "nao consegui desligar $cPm da placa Wi-Fi" "could not turn off $cPm on the Wi-Fi adapter" "no pude desactivar $cPm de la tarjeta Wi-Fi")}
+      }
+    }
+    if($pmCap.ContainsKey('AllowComputerToTurnOffDevice') -and $null -ne $pmCap.AllowComputerToTurnOffDevice){
+      try{
+        $pnpId2=[string]$a.PnPDeviceID
+        if(-not $pnpId2){throw 'adaptador sem PnPDeviceID'}
+        $devEnable2=Get-CimInstance -Namespace root/wmi -ClassName MSPower_DeviceEnable -ErrorAction Stop|Where-Object{$_.InstanceName -like "$pnpId2*"}|Select-Object -First 1
+        if(-not $devEnable2){throw 'MSPower_DeviceEnable nao encontrado'}
+        $devEnable2|Set-CimInstance -Property @{Enable=$false} -ErrorAction Stop
+        $desligouPm=$true
+      }catch{Aviso (Msg 'nao consegui desligar AllowComputerToTurnOffDevice da placa Wi-Fi' 'could not turn off AllowComputerToTurnOffDevice on the Wi-Fi adapter' 'no pude desactivar AllowComputerToTurnOffDevice de la tarjeta Wi-Fi')}
+    }
+    if(-not $desligouPm){
+      Aviso (Msg 'economia de energia do adaptador: nenhum campo foi capturado no backup, entao nada foi desligado (sem captura nao ha volta)' 'adapter power saving: no field was captured in the backup, so nothing was turned off (no capture, no undo)' 'ahorro de energia del adaptador: ningun campo fue capturado en el backup, asi que nada se desactivo (sin captura no hay vuelta)')
+    }
   }
   $null=PropAdaptador $a.Name '*PacketCoalescing' 0
   $null=PropAdaptador $a.Name 'RoamAggressiveness' 1
@@ -3963,7 +3999,7 @@ if($script:nagle -eq 0){Aviso (Msg 'Nagle nao foi ajustado na interface Wi-Fi es
 Fim (Msg 'Wi-Fi otimizado. Reinicie o PC e teste o ping de novo.' 'Wi-Fi optimized. Restart the PC and test the ping again.' 'Wi-Fi optimizado. Reinicie la PC y pruebe el ping de nuevo.')
 
 ========================================================================
-6. Wi-Fi without delay (2) - 5 GHz preference and fine adapter tuning.
+6. Wi-Fi without delay (2)
 ========================================================================
 $ErrorActionPreference='Continue'
 # Ambiente limpo (defesa em profundidade; o winposchet ja lanca o
@@ -4844,7 +4880,7 @@ try{
 Fim (Msg 'Pronto. Reinicie o PC para a placa pegar tudo.' 'Done. Restart the PC so the adapter picks everything up.' 'Listo. Reinicie la PC para que la placa tome todo.')
 
 ========================================================================
-7. Mouse and keyboard without delay - Mouse 6/11 without acceleration, fast keyboard, USB without power saving, CPU without core parking.
+7. Mouse and keyboard without delay
 ========================================================================
 $ErrorActionPreference='Continue'
 # Ambiente limpo (defesa em profundidade; o winposchet ja lanca o
@@ -5664,7 +5700,11 @@ RegStr 'HKCU:\Control Panel\Keyboard' 'KeyboardDelay' '0'
 RegStr 'HKCU:\Control Panel\Keyboard' 'KeyboardSpeed' '31'
 # Hubs USB sem gerenciamento de energia (nao dormem no meio do jogo)
 Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{36fc9e60-c465-11cf-8056-444553540000}' -ErrorAction SilentlyContinue | ForEach-Object {
-  if ((Get-ItemProperty $_.PSPath -EA SilentlyContinue).DriverDesc) {
+  # So subchave numerica de 4 digitos e hub restauravel (allowlist
+  # do backup); outra subchave e pulada com nota, nao vira Falha.
+  if ($_.PSChildName -notmatch '^\d{4}$') {
+    Nota (Msg "subchave USB $($_.PSChildName) fora do padrao de hub: pulada" "USB subkey $($_.PSChildName) not a hub pattern: skipped" "subclave USB $($_.PSChildName) fuera del patron de hub: omitida")
+  } elseif ((Get-ItemProperty $_.PSPath -EA SilentlyContinue).DriverDesc) {
     $caminhoHub="HKLM:\SYSTEM\CurrentControlSet\Control\Class\{36fc9e60-c465-11cf-8056-444553540000}\$($_.PSChildName)"
     try{BkReg $caminhoHub 'PnPCapabilities'; New-ItemProperty $caminhoHub -Name PnPCapabilities -Value 24 -PropertyType DWord -Force -ErrorAction Stop | Out-Null; if((Get-Item $caminhoHub -ErrorAction Stop).GetValue('PnPCapabilities') -ne 24){throw 'PnPCapabilities nao conferiu'}; $script:usb++}catch{Falha "hub USB $($_.PSChildName) : $($_.Exception.Message)"}
   }
@@ -5675,7 +5715,7 @@ if($script:usb -eq 0){Aviso (Msg 'nenhum hub USB encontrado para ajustar' 'no US
 Fim (Msg 'Entrada otimizada. Reinicie o PC para valer tudo.' 'Input optimized. Restart the PC for everything to take effect.' 'Entrada optimizada. Reinicie la PC para que todo surta efecto.')
 
 ========================================================================
-8. Cleanup and final tweaks - Win+V, memory compression, reserved storage off, shader cache cleaned.
+8. Cleanup and final tweaks
 ========================================================================
 $ErrorActionPreference='Continue'
 # Ambiente limpo (defesa em profundidade; o winposchet ja lanca o
@@ -6628,4 +6668,3 @@ if($bkCache){ foreach($c in $cachesShader){
   }
 } }
 Fim (Msg 'Pacote 8 aplicado. Reinicie o PC para valer tudo.' 'Package 8 applied. Restart the PC for everything to take effect.' 'Paquete 8 aplicado. Reinicie la PC para que todo surta efecto.')
-

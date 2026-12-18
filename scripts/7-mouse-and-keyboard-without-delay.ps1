@@ -1,15 +1,3 @@
-<#
-  winposchet audit script - 7. Mouse and keyboard without delay
-  Extracted line by line from the current app (v2.1.15) command blocks.
-  Runs 100% locally, needs no internet and sends nothing anywhere.
-  Run in PowerShell as administrator. It records the original values
-  it touches (backup JSON in %AppData%\winposchet) before changing
-  anything, validates backups with an allowlist on undo, uses only
-  absolute System32 executables and a clean environment, and exits
-  0 = ok, 2 = finished with warnings (partial), 1 = failure.
-  User-facing messages are trilingual (pt/en/es) in the code itself;
-  inline comments are kept exactly as in the app for audit fidelity.
-#>
 $ErrorActionPreference='Continue'
 # Ambiente limpo (defesa em profundidade; o winposchet ja lanca o
 # PowerShell elevado com ambiente limpo e -NoProfile): PATH e
@@ -828,7 +816,11 @@ RegStr 'HKCU:\Control Panel\Keyboard' 'KeyboardDelay' '0'
 RegStr 'HKCU:\Control Panel\Keyboard' 'KeyboardSpeed' '31'
 # Hubs USB sem gerenciamento de energia (nao dormem no meio do jogo)
 Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{36fc9e60-c465-11cf-8056-444553540000}' -ErrorAction SilentlyContinue | ForEach-Object {
-  if ((Get-ItemProperty $_.PSPath -EA SilentlyContinue).DriverDesc) {
+  # So subchave numerica de 4 digitos e hub restauravel (allowlist
+  # do backup); outra subchave e pulada com nota, nao vira Falha.
+  if ($_.PSChildName -notmatch '^\d{4}$') {
+    Nota (Msg "subchave USB $($_.PSChildName) fora do padrao de hub: pulada" "USB subkey $($_.PSChildName) not a hub pattern: skipped" "subclave USB $($_.PSChildName) fuera del patron de hub: omitida")
+  } elseif ((Get-ItemProperty $_.PSPath -EA SilentlyContinue).DriverDesc) {
     $caminhoHub="HKLM:\SYSTEM\CurrentControlSet\Control\Class\{36fc9e60-c465-11cf-8056-444553540000}\$($_.PSChildName)"
     try{BkReg $caminhoHub 'PnPCapabilities'; New-ItemProperty $caminhoHub -Name PnPCapabilities -Value 24 -PropertyType DWord -Force -ErrorAction Stop | Out-Null; if((Get-Item $caminhoHub -ErrorAction Stop).GetValue('PnPCapabilities') -ne 24){throw 'PnPCapabilities nao conferiu'}; $script:usb++}catch{Falha "hub USB $($_.PSChildName) : $($_.Exception.Message)"}
   }

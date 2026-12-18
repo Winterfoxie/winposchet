@@ -1,15 +1,3 @@
-<#
-  winposchet audit script - 5. Wi-Fi without delay (1)
-  Extracted line by line from the current app (v2.1.15) command blocks.
-  Runs 100% locally, needs no internet and sends nothing anywhere.
-  Run in PowerShell as administrator. It records the original values
-  it touches (backup JSON in %AppData%\winposchet) before changing
-  anything, validates backups with an allowlist on undo, uses only
-  absolute System32 executables and a clean environment, and exits
-  0 = ok, 2 = finished with warnings (partial), 1 = failure.
-  User-facing messages are trilingual (pt/en/es) in the code itself;
-  inline comments are kept exactly as in the app for audit fidelity.
-#>
 $ErrorActionPreference='Continue'
 # Ambiente limpo (defesa em profundidade; o winposchet ja lanca o
 # PowerShell elevado com ambiente limpo e -NoProfile): PATH e
@@ -889,19 +877,51 @@ if ($a) {
     if($null -eq $allowTurnOff -and (@($pm.PSObject.Properties.Name) -contains 'AllowComputerToTurnOffDevice')){
       $allowTurnOff=[bool]$pm.AllowComputerToTurnOffDevice
     }
-    BkAdicionar ([pscustomobject]@{Chave="adaptador-energia|$($a.Name)".ToLowerInvariant();Tipo='AdaptadorEnergia';Adaptador=$a.Name;InterfaceGuid=$a.InterfaceGuid.ToString().Trim('{}').ToLowerInvariant();WakeOnMagicPacket=(EstadoPm $pm 'WakeOnMagicPacket');WakeOnPattern=(EstadoPm $pm 'WakeOnPattern');DeviceSleepOnDisconnect=(EstadoPm $pm 'DeviceSleepOnDisconnect');SelectiveSuspend=(EstadoPm $pm 'SelectiveSuspend');AllowComputerToTurnOffDevice=$allowTurnOff})
+    $script:pmCapturado=@{WakeOnMagicPacket=(EstadoPm $pm 'WakeOnMagicPacket');WakeOnPattern=(EstadoPm $pm 'WakeOnPattern');DeviceSleepOnDisconnect=(EstadoPm $pm 'DeviceSleepOnDisconnect');SelectiveSuspend=(EstadoPm $pm 'SelectiveSuspend');AllowComputerToTurnOffDevice=$allowTurnOff}
+    BkAdicionar ([pscustomobject]@{Chave="adaptador-energia|$($a.Name)".ToLowerInvariant();Tipo='AdaptadorEnergia';Adaptador=$a.Name;InterfaceGuid=$a.InterfaceGuid.ToString().Trim('{}').ToLowerInvariant();WakeOnMagicPacket=$script:pmCapturado.WakeOnMagicPacket;WakeOnPattern=$script:pmCapturado.WakeOnPattern;DeviceSleepOnDisconnect=$script:pmCapturado.DeviceSleepOnDisconnect;SelectiveSuspend=$script:pmCapturado.SelectiveSuspend;AllowComputerToTurnOffDevice=$allowTurnOff})
     try{BkRemoverItem 'nota|energia-adaptador'}catch{}
   }catch{
     if($_.Exception.Message -match 'mudou de InterfaceGuid'){
       $bkEnergiaAdaptador=$false; Falha "backup da economia de energia do adaptador: $($_.Exception.Message)"
     } else {
-      # Sem leitura estruturada: nota atualizada a cada aplicacao.
-      try{BkNotaAtualizar 'energia-adaptador' "Economia de energia do adaptador $($a.Name) desligada pelo bloco 5 em $(Get-Date -Format 'yyyy-MM-dd HH:mm'). Para voltar: Gerenciador de Dispositivos > adaptador > Gerenciamento de Energia."}
-      catch{$bkEnergiaAdaptador=$false; Falha "backup da economia de energia do adaptador: $($_.Exception.Message); nao desligada"}
+      # Sem leitura estruturada nao desliga nada: sem captura nao
+      # ha volta. Nota registra a nao-aplicacao.
+      $bkEnergiaAdaptador=$false
+      Aviso (Msg 'economia de energia do adaptador nao desligada: nao consegui capturar o estado original para desfazer' 'adapter power saving not turned off: could not capture the original state to undo it' 'ahorro de energia del adaptador no desactivado: no pude capturar el estado original para deshacerlo')
+      try{BkNotaAtualizar 'energia-adaptador' "Economia de energia do adaptador $($a.Name) NAO desligada pelo bloco 5 em $(Get-Date -Format 'yyyy-MM-dd HH:mm'): estado original nao capturado."}catch{}
     }
   }
   if($bkEnergiaAdaptador){
-    try{Disable-NetAdapterPowerManagement -Name $a.Name -ErrorAction Stop}catch{Aviso (Msg 'nao consegui desligar a economia de energia da placa Wi-Fi' 'could not turn off Wi-Fi adapter power saving' 'no pude desactivar el ahorro de energia de la tarjeta Wi-Fi')}
+    # Desliga SO o que foi capturado no backup: campo nulo (nao
+    # lido) nao e mexido, senao o Desfazer nao teria como voltar.
+    $pmCap=$script:pmCapturado
+    if(-not $pmCap){
+      # Backup ja existia de aplicacao anterior: captura atual nao
+      # vale como original; desliga so campos presentes no backup.
+      $pmCap=@{}
+      if($existenteEnergia){foreach($cPm in 'WakeOnMagicPacket','WakeOnPattern','DeviceSleepOnDisconnect','SelectiveSuspend','AllowComputerToTurnOffDevice'){if((@($existenteEnergia.PSObject.Properties.Name) -contains $cPm) -and $null -ne $existenteEnergia.$cPm){$pmCap[$cPm]=$existenteEnergia.$cPm}}}
+    }
+    $desligouPm=$false
+    foreach($cPm in 'WakeOnMagicPacket','WakeOnPattern','DeviceSleepOnDisconnect','SelectiveSuspend'){
+      if($pmCap.ContainsKey($cPm) -and $null -ne $pmCap[$cPm]){
+        $paramsPm=@{$cPm=$true}
+        try{Disable-NetAdapterPowerManagement -Name $a.Name @paramsPm -ErrorAction Stop; $desligouPm=$true}
+        catch{Aviso (Msg "nao consegui desligar $cPm da placa Wi-Fi" "could not turn off $cPm on the Wi-Fi adapter" "no pude desactivar $cPm de la tarjeta Wi-Fi")}
+      }
+    }
+    if($pmCap.ContainsKey('AllowComputerToTurnOffDevice') -and $null -ne $pmCap.AllowComputerToTurnOffDevice){
+      try{
+        $pnpId2=[string]$a.PnPDeviceID
+        if(-not $pnpId2){throw 'adaptador sem PnPDeviceID'}
+        $devEnable2=Get-CimInstance -Namespace root/wmi -ClassName MSPower_DeviceEnable -ErrorAction Stop|Where-Object{$_.InstanceName -like "$pnpId2*"}|Select-Object -First 1
+        if(-not $devEnable2){throw 'MSPower_DeviceEnable nao encontrado'}
+        $devEnable2|Set-CimInstance -Property @{Enable=$false} -ErrorAction Stop
+        $desligouPm=$true
+      }catch{Aviso (Msg 'nao consegui desligar AllowComputerToTurnOffDevice da placa Wi-Fi' 'could not turn off AllowComputerToTurnOffDevice on the Wi-Fi adapter' 'no pude desactivar AllowComputerToTurnOffDevice de la tarjeta Wi-Fi')}
+    }
+    if(-not $desligouPm){
+      Aviso (Msg 'economia de energia do adaptador: nenhum campo foi capturado no backup, entao nada foi desligado (sem captura nao ha volta)' 'adapter power saving: no field was captured in the backup, so nothing was turned off (no capture, no undo)' 'ahorro de energia del adaptador: ningun campo fue capturado en el backup, asi que nada se desactivo (sin captura no hay vuelta)')
+    }
   }
   $null=PropAdaptador $a.Name '*PacketCoalescing' 0
   $null=PropAdaptador $a.Name 'RoamAggressiveness' 1

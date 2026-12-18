@@ -1,16 +1,4 @@
 <#
-  winposchet audit script - Undo (gpedit + blocks 2-8)
-  Extracted line by line from the current app (v2.1.15) command blocks.
-  Runs 100% locally, needs no internet and sends nothing anywhere.
-  Run in PowerShell as administrator. It records the original values
-  it touches (backup JSON in %AppData%\winposchet) before changing
-  anything, validates backups with an allowlist on undo, uses only
-  absolute System32 executables and a clean environment, and exits
-  0 = ok, 2 = finished with warnings (partial), 1 = failure.
-  User-facing messages are trilingual (pt/en/es) in the code itself;
-  inline comments are kept exactly as in the app for audit fidelity.
-#>
-<#
   Desfaz as otimizacoes usando os backups JSON gerados ao aplicar:
     %AppData%\winposchet\backup-gpedit.json  (bloco 1, as 51 politicas)
     %AppData%\winposchet\blocks-backup.json  (blocos 2 a 8)
@@ -997,6 +985,18 @@ function RestaurarItemBloco{
         AvisoSemVolta "energia do adaptador $($i.Adaptador): backup sem nenhum valor (todos nulos), nada a restaurar; item sem volta automatica"
         $script:itemNaoRestaurado=$true; $script:itemSemVolta=$true; return
       }
+      # Misto nulo+valor (backup de versao que desligava tudo):
+      # campo nulo pode ter sido desligado sem captura; restaura o
+      # capturado e declara o resto sem volta (consome o backup).
+      $camposNulosEnergia=@()
+      foreach($campoEnergia in 'WakeOnMagicPacket','WakeOnPattern','DeviceSleepOnDisconnect','SelectiveSuspend'){
+        if((@($i.PSObject.Properties.Name) -notcontains $campoEnergia) -or $null -eq $i.$campoEnergia){$camposNulosEnergia+=$campoEnergia}
+      }
+      if($null -eq $i.AllowComputerToTurnOffDevice){$camposNulosEnergia+='AllowComputerToTurnOffDevice'}
+      if($camposNulosEnergia.Count -gt 0){
+        AvisoSemVolta "energia do adaptador $($i.Adaptador): campo(s) sem captura no backup ($($camposNulosEnergia -join ', ')) nao voltam automaticamente; ajuste manualmente no Gerenciador de Dispositivos se precisar. Item parcial sem volta."
+        $script:itemSemVolta=$true
+      }
       if($PSCmdlet.ShouldProcess($i.Adaptador,'Restaurar energia do adaptador')){
         foreach($campoEnergia in 'WakeOnMagicPacket','WakeOnPattern','DeviceSleepOnDisconnect','SelectiveSuspend'){
           if((@($i.PSObject.Properties.Name) -notcontains $campoEnergia) -or $null -eq $i.$campoEnergia){continue}
@@ -1038,6 +1038,7 @@ function RestaurarItemBloco{
           Aviso "nao consegui conferir a energia do adaptador $($i.Adaptador): $($_.Exception.Message)"
           $script:itemNaoRestaurado=$true
         }
+        if($camposNulosEnergia.Count -gt 0){$script:itemNaoRestaurado=$true}
         if(-not $script:itemNaoRestaurado){Write-Host "[restaurado] energia do adaptador $($i.Adaptador)"}
       } else { Write-Host "[simulacao] restauraria energia do adaptador $($i.Adaptador)"; $script:simulados++ }
     }
