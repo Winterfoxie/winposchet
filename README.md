@@ -2,7 +2,7 @@
 
 <img src="docs/logo.svg" alt="winposchet logo — a cyan winged fox" width="150">
 
-# winposchet
+# winposchet coming soon
 
 **A free, all-in-one Windows optimizer — tune, monitor and understand your PC from a single executable.**
 
