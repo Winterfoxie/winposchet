@@ -224,7 +224,7 @@ versión):**
 
 | Archivo | Tamaño (bytes) | SHA-256 |
 | --- | --- | --- |
-| `winposchet.exe` | 75,274,670 | `738c6363b74af5f285bf9062a34cf89e531c785c90bb65d369d4d8d65768e2d0` |
+| `winposchet.exe` | 75,363,704 | `670e61d64ed0752af10f8831c4066b5a303386c728513df8896555566017cec6` |
 
 Guía completa: [docs/windows-warning.md](docs/windows-warning.md).
 
