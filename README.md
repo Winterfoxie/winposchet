@@ -15,6 +15,8 @@ in-game FPS overlay · bottleneck detector · dynamic PDF reports
 [![Languages](https://img.shields.io/badge/languages-EN%20%C2%B7%20PT%20%C2%B7%20ES-1f6feb?style=flat-square)](#features)
 [![Audit layer](https://img.shields.io/badge/audit%20layer-open%20for%20inspection-f5b301?style=flat-square)](#how-this-repository-works)
 
+**English** · [Português](README.pt-BR.md) · [Español](README.es.md)
+
 [Features](#features) · [How this repository works](#how-this-repository-works) ·
 [Safety and backup](#safety-and-backup) · [Download](#requirements-and-download) ·
 [Documentation](#documentation) · [Credits and terms](#credits-donations-and-terms)
