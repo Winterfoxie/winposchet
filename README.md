@@ -10,7 +10,7 @@ Optimization blocks with backup and undo · one-click ready modes · live sensor
 in-game FPS overlay · bottleneck detector · dynamic PDF reports
 
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011%20(64--bit)-0078D4?style=flat-square&logo=windows&logoColor=white)](#requirements-and-download)
-[![Editions](https://img.shields.io/badge/editions-Light%20%7C%20Complete-512BD4?style=flat-square)](#requirements-and-download)
+[![Download](https://img.shields.io/badge/download-single%20.exe-512BD4?style=flat-square)](#requirements-and-download)
 [![Price](https://img.shields.io/badge/price-100%25%20free-2ea44f?style=flat-square)](#credits-donations-and-terms)
 [![Languages](https://img.shields.io/badge/languages-EN%20%C2%B7%20PT%20%C2%B7%20ES-1f6feb?style=flat-square)](#features)
 [![Audit layer](https://img.shields.io/badge/audit%20layer-open%20for%20inspection-f5b301?style=flat-square)](#how-this-repository-works)
@@ -150,66 +150,71 @@ the block commands and registry keys in [`commands/`](commands/). In short:
 - Windows 10 or 11, 64-bit.
 - Administrator rights only for the actions marked with a padlock; everything
   else runs in normal mode.
-- .NET 8 Desktop Runtime **only for the Light edition** (see below). The
-  Complete edition needs nothing installed.
-
-### Light or Complete — which one should you download?
-
-winposchet ships in two editions. **They are the same app**: same version,
-same features, same screens, same commands and same settings. Nothing is
-exclusive to one edition. The only difference is how .NET is provided, plus
-the badge on the icon so you can tell them apart in Windows. Choose only one.
-
-| | **winposchet Light** | **winposchet Complete** |
-| --- | --- | --- |
-| Download | `winposchet-light.exe` | `winposchet-complete.exe` |
-| Size | About 15 MB | About 70 MB |
-| .NET 8 Desktop | **Required** — must already be installed, or Windows asks you to install it before the app can open | **Not required** — everything the app needs is included inside the executable |
-| Icon badge | Black badge with a cyan **L** | Black badge with a cyan **C** |
-| Best for | PCs that already have .NET 8 Desktop and want the smallest file | Most people, and sharing with someone when you do not know what is installed on their PC |
-| First launch | Opens right away | Can take a little longer while the included files are prepared |
-| Updates | Only to new Light releases | Only to new Complete releases |
-
-Both editions use the same settings and the same backups in
-`%AppData%\winposchet`, and only one copy runs at a time, so keeping both
-side by side brings no benefit. If you switch editions later, your settings
-and backups are kept.
-
-**How to tell them apart in Windows:** the file name, the black badge with a
-cyan **L** or **C** on the icon (Explorer, search, taskbar, Alt+Tab and the
-system tray), the `LIGHT` / `COMPLETE` label next to the version in the app
-footer and Settings, the file properties ("winposchet Light" or
-"winposchet Complete"), and the file size.
+- Nothing to install: winposchet is one single self-contained
+  `winposchet.exe`. There is no installer, no zip, and no .NET download —
+  everything the app needs is included inside the executable.
 
 ### Download
 
-> **v2.1.15 is currently in testing and is not published as a release
-> yet.** The download available today is the latest published release on
-> the [Releases page](https://github.com/bezerra17/winposchet/releases).
-> The SHA-256 values below are for the v2.1.15 test build, so testers can
-> verify the file they received; they will be republished with the
-> release when v2.1.15 is published.
+> **v2.2.0 is currently in testing and is not published as a release
+> yet.** When it is published, the download will be the single
+> `winposchet.exe` on the
+> [Releases page](https://github.com/Winterfoxie/winposchet/releases).
+> The SHA-256 below is for the current v2.2.0 test build, so testers can
+> verify the file they received; it will be republished with the release
+> when v2.2.0 is published.
 
-1. Download **one** edition — `winposchet-light.exe` or
-   `winposchet-complete.exe` — from the
-   [Releases page](https://github.com/bezerra17/winposchet/releases)
-   (latest published release; v2.1.15 is still in testing).
+1. Download `winposchet.exe` from the
+   [Releases page](https://github.com/Winterfoxie/winposchet/releases)
+   once v2.2.0 is published (it is still in testing).
 2. Run it from any folder — Downloads, Desktop, a pendrive. There is no
-   installer and nothing to set up.
+   installer, no zip and nothing to set up.
 3. The app opens in normal mode. When an action needs administrator, it asks
    and reopens itself elevated; the badge next to the name always shows which
    mode is running.
 
-> The executable is not code-signed yet, so SmartScreen may warn on first
-> launch while the file builds reputation. Verify the SHA-256 published with
-> each release, and do not disable Smart App Control because of this.
+### Windows warning on first launch — expected
 
-**SHA-256 of the v2.1.15 test build (not yet published as a release):**
+winposchet is not code-signed yet, so on first launch Windows SmartScreen
+may show **"Windows protected your PC"**. That warning does not mean the
+file is a virus: it means the file is new and has not built up reputation
+yet. To open the app, click **More info**, then **Run anyway**.
+
+**Never disable Windows Defender, SmartScreen or Smart App Control for any
+program — including winposchet.** A program that asks you to turn your
+protection off is asking for exactly what malware asks for. winposchet
+never asks that.
+
+How we keep the warning honest and shrinking:
+
+- **Submitted to Microsoft before each release.** As part of the release
+  process, each public release build is submitted to Microsoft for
+  false-positive review before it is announced, so Windows Defender does
+  not treat the app as a trojan.
+- **Published SHA-256.** The hash of the current v2.2.0 test build is
+  published below. Verify your file before running it (in PowerShell, from
+  the folder where you saved it):
+
+  ```powershell
+  Get-FileHash .\winposchet.exe -Algorithm SHA256
+  ```
+
+  If the hash differs, the file is not the original — delete it and
+  download it again from this repository.
+- **Explained before you download.** This section exists so the warning is
+  expected, not a surprise.
+- **One stable file.** The same released file stays up instead of being
+  rebuilt frequently, so clean downloads build reputation for that exact
+  file and the warning fades on its own. Frequent rebuilds would reset
+  that reputation to zero.
+
+**SHA-256 of the v2.2.0 test build (not yet published as a release):**
 
 | File | Size (bytes) | SHA-256 |
 | --- | --- | --- |
-| `winposchet-light.exe` | 15,142,419 | `2d10b91fb66a9ffc450af5d29a2420372f34f10dc432122ab6bbf0b8b39e01b4` |
-| `winposchet-complete.exe` | 70,438,272 | `283456040871be6df548626bc61a45916abd282cbdcbbca02ce91da6f4b0fd20` |
+| `winposchet.exe` | 75,274,670 | `738c6363b74af5f285bf9062a34cf89e531c785c90bb65d369d4d8d65768e2d0` |
+
+Full guidance: [docs/windows-warning.md](docs/windows-warning.md).
 
 ### Updates
 
@@ -218,9 +223,9 @@ and only warns in the footer when one exists — nothing downloads until you
 click the notice and confirm. The update then verifies the SHA-256 before
 installing anything (and refuses the update if the digest or the file size
 does not match), replaces the executable in place without leaving duplicates,
-and keeps a rollback copy until the new version has run healthily. Each edition
-only ever updates to its own edition — Light never updates into Complete, and
-Complete never updates into Light. Your settings in `%AppData%\winposchet`
+and keeps a rollback copy until the new version has run healthily. There is
+a single version of winposchet, and it only ever updates to a newer release
+of that same single version. Your settings in `%AppData%\winposchet`
 are preserved across updates. See
 [requirements and install](docs/requirements-and-install.md).
 
@@ -240,6 +245,7 @@ are preserved across updates. See
 | [Permissions](docs/permissions.md) | Normal mode vs administrator, no account, no telemetry |
 | [Network and embedded tools](docs/network-and-embedded-tools.md) | Endpoints contacted and tools embedded in the app |
 | [Group-policy backup and undo](docs/gpedit-undo.md) | How the gpedit backup is made and restored |
+| [Windows warning on first launch](docs/windows-warning.md) | Why SmartScreen warns, how to verify the file, and what never to disable |
 
 | Hardware and setup | Contents |
 | --- | --- |
