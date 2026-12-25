@@ -221,7 +221,7 @@ Como mantemos o aviso honesto e diminuindo:
 
 | Arquivo | Tamanho (bytes) | SHA-256 |
 | --- | --- | --- |
-| `winposchet.exe` | 75,365,003 | `d8c58f1ba76ebace15d80c8dd77588547f974213c359ef9dcf3332ea32d66fd8` |
+| `winposchet.exe` | 75,522,104 | `ad7df65166475948d6162c4f6f3fd49d53a2ace6cd7ba8a730cdc4c90dc2a62a` |
 
 Orientação completa: [docs/windows-warning.md](docs/windows-warning.md).
 
